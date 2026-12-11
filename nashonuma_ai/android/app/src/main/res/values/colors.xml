@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nashonuma-AI brand blue; matches AppColors.primaryDark in lib/theme/app_colors.dart -->
+    <color name="launch_background">#083F7A</color>
+</resources>
