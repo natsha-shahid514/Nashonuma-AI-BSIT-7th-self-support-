@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/child.dart';
 import '../screens/children/child_detail_screen.dart';
 import '../screens/children/child_form_screen.dart';
+import '../screens/measurements/measurement_form_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/shell/main_shell.dart';
 import '../screens/splash/splash_screen.dart';
@@ -19,6 +20,9 @@ abstract final class AppRoutes {
   /// Argument: the child's database id (int).
   static const childDetail = '/children/detail';
 
+  /// Argument: [MeasurementFormArgs].
+  static const measurementForm = '/measurements/form';
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
       splash => const SplashScreen(),
@@ -26,6 +30,7 @@ abstract final class AppRoutes {
       home => const MainShell(),
       childForm => ChildFormScreen(existing: settings.arguments as Child?),
       childDetail => ChildDetailScreen(childId: settings.arguments! as int),
+      measurementForm => MeasurementFormScreen(args: settings.arguments! as MeasurementFormArgs),
       _ => const MainShell(),
     };
     return _FadeSlideRoute(page: page, settings: settings);

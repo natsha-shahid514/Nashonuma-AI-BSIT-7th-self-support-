@@ -39,7 +39,7 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
         label: const Text('Register'),
       ),
       body: LiveQuery<List<Child>>(
-        listenable: repo,
+        listenables: [repo],
         queryKey: _query,
         load: () => repo.list(query: _query),
         builder: (context, snapshot) {

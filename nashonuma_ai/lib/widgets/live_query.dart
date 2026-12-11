@@ -1,19 +1,21 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-/// Runs [load] and rebuilds with its result, re-running it whenever
-/// [listenable] notifies (e.g. after a repository change) or [queryKey] changes.
+/// Runs [load] and rebuilds with its result, re-running it whenever any of
+/// [listenables] notifies (e.g. after a repository change) or [queryKey] changes.
 ///
 /// While reloading, the previous result stays on screen to avoid flicker.
 class LiveQuery<T> extends StatefulWidget {
   const LiveQuery({
     super.key,
-    required this.listenable,
+    required this.listenables,
     required this.load,
     required this.builder,
     this.queryKey,
   });
 
-  final Listenable listenable;
+  /// Sources to watch, e.g. `[childRepository, measurementRepository]`.
+  final List<Listenable> listenables;
   final Future<T> Function() load;
   final Widget Function(BuildContext context, AsyncSnapshot<T> snapshot) builder;
 
@@ -31,16 +33,28 @@ class _LiveQueryState<T> extends State<LiveQuery<T>> {
   @override
   void initState() {
     super.initState();
-    widget.listenable.addListener(_run);
+    _subscribe(widget.listenables);
     _run();
+  }
+
+  void _subscribe(List<Listenable> sources) {
+    for (final l in sources) {
+      l.addListener(_run);
+    }
+  }
+
+  void _unsubscribe(List<Listenable> sources) {
+    for (final l in sources) {
+      l.removeListener(_run);
+    }
   }
 
   @override
   void didUpdateWidget(LiveQuery<T> old) {
     super.didUpdateWidget(old);
-    if (old.listenable != widget.listenable) {
-      old.listenable.removeListener(_run);
-      widget.listenable.addListener(_run);
+    if (!listEquals(old.listenables, widget.listenables)) {
+      _unsubscribe(old.listenables);
+      _subscribe(widget.listenables);
       _run();
     } else if (old.queryKey != widget.queryKey) {
       _run();
@@ -49,7 +63,7 @@ class _LiveQueryState<T> extends State<LiveQuery<T>> {
 
   @override
   void dispose() {
-    widget.listenable.removeListener(_run);
+    _unsubscribe(widget.listenables);
     super.dispose();
   }
 

@@ -4,18 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
 import '../../models/child.dart';
+import '../../models/measurement.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../measurements/measurement_form_screen.dart';
 import '../../utils/age.dart';
-import '../../utils/coming_soon.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/child_tile.dart';
 import '../../widgets/live_query.dart';
+import '../../widgets/measurement_tile.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
 
-/// A child's profile: details, measurements (Phase 4), edit and delete.
+/// A child's profile: details, measurement history, edit and delete.
 class ChildDetailScreen extends StatelessWidget {
   const ChildDetailScreen({super.key, required this.childId});
 
@@ -26,7 +28,8 @@ class ChildDetailScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Delete ${child.code}?'),
-        content: const Text('This permanently removes the profile from this device. It cannot be undone.'),
+        content: const Text('This permanently removes the profile and all of its measurements from this '
+            'device. It cannot be undone.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
           TextButton(
@@ -49,7 +52,7 @@ class ChildDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).children;
     return LiveQuery<Child?>(
-      listenable: repo,
+      listenables: [repo],
       load: () => repo.getById(childId),
       builder: (context, snapshot) {
         final child = snapshot.data;
@@ -135,23 +138,58 @@ class _ProfileBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const SectionHeader(title: 'Measurements', subtitle: 'Height, weight and MUAC across visits'),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('No measurements yet.', style: text.bodyMedium),
-              const SizedBox(height: AppSpacing.md),
-              AppButton(
-                label: 'Add measurement',
-                icon: Icons.straighten_rounded,
-                variant: AppButtonVariant.outline,
-                onPressed: () => showComingSoon(context, 'Measurement entry', 4),
-              ),
-            ],
-          ),
-        ),
+        _MeasurementsSection(child: child),
       ],
+    );
+  }
+}
+
+class _MeasurementsSection extends StatelessWidget {
+  const _MeasurementsSection({required this.child});
+
+  final Child child;
+
+  void _open(BuildContext context, [Measurement? existing]) => Navigator.of(context).pushNamed(
+        AppRoutes.measurementForm,
+        arguments: MeasurementFormArgs(child: child, existing: existing),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = AppScope.of(context).measurements;
+    final text = Theme.of(context).textTheme;
+    return LiveQuery<List<Measurement>>(
+      listenables: [repo],
+      queryKey: child.id,
+      load: () => repo.forChild(child.id!),
+      builder: (context, snapshot) {
+        final history = snapshot.data ?? const <Measurement>[];
+        final n = history.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              title: 'Measurements',
+              subtitle: n == 0 ? 'Height, weight and MUAC across visits' : '$n ${n == 1 ? 'visit' : 'visits'}',
+            ),
+            AppButton(
+              label: 'Add measurement',
+              icon: Icons.add_rounded,
+              onPressed: () => _open(context),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (snapshot.hasError)
+              Text('Measurements could not be loaded.', style: text.bodyMedium?.copyWith(color: AppColors.danger))
+            else if (snapshot.hasData && history.isEmpty)
+              AppCard(child: Text('No measurements yet. Add the first visit above.', style: text.bodyMedium))
+            else
+              for (final m in history) ...[
+                MeasurementTile(measurement: m, child: child, onTap: () => _open(context, m)),
+                const SizedBox(height: AppSpacing.md),
+              ],
+          ],
+        );
+      },
     );
   }
 }

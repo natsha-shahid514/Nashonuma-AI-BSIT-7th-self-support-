@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/child_repository.dart';
+import '../data/measurement_repository.dart';
 import '../services/preferences_service.dart';
 
 /// Makes app-wide services available to every screen:
-/// `AppScope.of(context).preferences`, `AppScope.of(context).children`.
+/// `AppScope.of(context).preferences`, `.children`, `.measurements`.
 ///
 /// More services (WHO calculator, ML model) are added here in later phases.
 class AppScope extends InheritedWidget {
@@ -12,11 +13,13 @@ class AppScope extends InheritedWidget {
     super.key,
     required this.preferences,
     required this.children,
+    required this.measurements,
     required super.child,
   });
 
   final PreferencesService preferences;
   final ChildRepository children;
+  final MeasurementRepository measurements;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -26,5 +29,7 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      preferences != oldWidget.preferences || children != oldWidget.children;
+      preferences != oldWidget.preferences ||
+      children != oldWidget.children ||
+      measurements != oldWidget.measurements;
 }

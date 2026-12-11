@@ -16,6 +16,7 @@ import '../../widgets/child_tile.dart';
 import '../../widgets/disclaimer_banner.dart';
 import '../../widgets/live_query.dart';
 import '../../widgets/section_header.dart';
+import '../measurements/child_picker_sheet.dart';
 import '../shell/main_shell.dart';
 import 'dashboard_summary.dart';
 
@@ -34,12 +35,15 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).children;
+    final measurements = AppScope.of(context).measurements;
     return LiveQuery<(DashboardSummary, List<Child>)>(
-      listenable: repo,
+      // Deleting a child also deletes their measurements, so listen to both.
+      listenables: [repo, measurements],
       load: () async {
         final count = await repo.count();
+        final measurementsCount = await measurements.count();
         final recent = await repo.list(limit: recentLimit);
-        return (DashboardSummary(childrenCount: count, measurementsCount: 0, followUpsDue: 0), recent);
+        return (DashboardSummary(childrenCount: count, measurementsCount: measurementsCount, followUpsDue: 0), recent);
       },
       builder: (context, snapshot) {
         final (summary, recent) = snapshot.data ?? (DashboardSummary.empty, const <Child>[]);
@@ -261,7 +265,7 @@ class _QuickActions extends StatelessWidget {
       _QuickAction(Icons.person_add_alt_1_rounded, 'Register child', AppColors.primary,
           () => _openRegistration(context)),
       _QuickAction(Icons.straighten_rounded, 'New measurement', AppColors.secondary,
-          () => showComingSoon(context, 'Measurement entry', 4)),
+          () => startMeasurementForChild(context)),
       _QuickAction(Icons.show_chart_rounded, 'Growth charts', AppColors.info,
           () => showComingSoon(context, 'Growth charts', 8)),
       _QuickAction(Icons.description_rounded, 'Reports', AppColors.success,
