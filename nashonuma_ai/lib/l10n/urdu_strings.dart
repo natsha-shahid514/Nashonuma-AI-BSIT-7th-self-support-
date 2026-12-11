@@ -406,4 +406,41 @@ const Map<String, String> urduStrings = {
       'جب تک کوئی پیمائش ناقابلِ یقین لگے، مصنوعی ذہانت کی اسکریننگ استعمال نہیں ہوتی۔ براہِ کرم اسے دوبارہ جانچیں۔',
   'AI screening needs height together with weight or MUAC.':
       'مصنوعی ذہانت کی اسکریننگ کے لیے قد کے ساتھ وزن یا MUAC درکار ہے۔',
+
+  // ---- PDF report ----
+  'Growth report': 'نشوونما رپورٹ',
+  'Child ID': 'بچے کا شناختی نمبر',
+  'Generated on {date}': 'تیار کردہ: {date}',
+  'Latest assessment': 'تازہ ترین جائزہ',
+  'Indicator': 'اشاریہ',
+  'Z-score': 'زیڈ اسکور',
+  'Result': 'نتیجہ',
+  'Date': 'تاریخ',
+  'Using {inputs}: {status} ({percent}%)': '{inputs} کی بنیاد پر: {status} ({percent} فیصد)',
+  'HAZ height-for-age, WAZ weight-for-age, WHZ weight-for-height and BAZ BMI-for-age z-scores. A dash means the value could not be calculated.':
+      'HAZ عمر کے مطابق قد، WAZ عمر کے مطابق وزن، WHZ قد کے مطابق وزن اور BAZ عمر کے مطابق BMI کے زیڈ اسکور۔ ڈیش کا مطلب ہے کہ قدر کا حساب نہیں لگایا جا سکا۔',
+
+  // ---- Reports screen ----
+  'Export all data': 'تمام ڈیٹا ایکسپورٹ کریں',
+  'One CSV file with every visit of every child: anonymised ID, age, measurements and WHO z-scores, for spreadsheets and analysis. Dates of birth and notes are left out.':
+      'ایک CSV فائل جس میں ہر بچے کی ہر ملاقات شامل ہے: گمنام شناختی نمبر، عمر، پیمائشیں اور عالمی ادارہ صحت کے زیڈ اسکور، اسپریڈ شیٹ اور تجزیے کے لیے۔ تاریخِ پیدائش اور نوٹس شامل نہیں کیے جاتے۔',
+  'Export CSV': 'CSV ایکسپورٹ کریں',
+  'Child reports': 'بچوں کی رپورٹس',
+  'Choose a child to create a PDF report with the latest WHO result, all visits and growth charts.':
+      'کسی بچے کا انتخاب کریں تاکہ تازہ ترین عالمی ادارہ صحت کے نتیجے، تمام ملاقاتوں اور نشوونما کے چارٹ کے ساتھ PDF رپورٹ بن سکے۔',
+  'Growth report for {code}': '{code} کی نشوونما رپورٹ',
+  'Share report': 'رپورٹ شیئر کریں',
+  'Share the PDF with another app': 'PDF کسی دوسری ایپ کے ساتھ شیئر کریں',
+  'Print or save as PDF': 'پرنٹ کریں یا PDF محفوظ کریں',
+  'Preview the report, then print it or save it on the phone':
+      'رپورٹ دیکھیں، پھر اسے پرنٹ کریں یا فون میں محفوظ کریں',
+  'Share child data?': 'بچوں کا ڈیٹا شیئر کریں؟',
+  'The file contains growth data about children, identified only by their anonymised IDs. Share it only with people who are allowed to see it.':
+      'اس فائل میں بچوں کی نشوونما کا ڈیٹا ہے جن کی شناخت صرف گمنام شناختی نمبروں سے ہوتی ہے۔ اسے صرف انہی لوگوں کے ساتھ شیئر کریں جنہیں اسے دیکھنے کی اجازت ہے۔',
+  'Continue': 'جاری رکھیں',
+  'This child has no measurements yet. Add a visit first.':
+      'اس بچے کی ابھی کوئی پیمائش نہیں۔ پہلے ایک ملاقات شامل کریں۔',
+  'The report could not be created. Please try again.': 'رپورٹ نہیں بن سکی۔ براہِ کرم دوبارہ کوشش کریں۔',
+  'There are no measurements to export yet.': 'ایکسپورٹ کرنے کے لیے ابھی کوئی پیمائش نہیں۔',
+  'Creating the report…': 'رپورٹ بن رہی ہے…',
 };

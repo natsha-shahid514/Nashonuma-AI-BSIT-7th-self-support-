@@ -7,9 +7,10 @@ import '../data/measurement_repository.dart';
 import '../services/app_lock_service.dart';
 import '../services/preferences_service.dart';
 import '../services/reminder_service.dart';
+import '../services/report_exporter.dart';
 
 /// Makes app-wide services available to every screen:
-/// `AppScope.of(context).preferences`, `.children`, `.measurements`, `.lock`, `.who`, `.screening`, `.reminders`.
+/// `AppScope.of(context).preferences`, `.children`, `.measurements`, `.lock`, `.who`, `.screening`, `.reminders`, `.exporter`.
 ///
 /// More services (WHO calculator, ML model) are added here in later phases.
 class AppScope extends InheritedWidget {
@@ -22,6 +23,7 @@ class AppScope extends InheritedWidget {
     required this.who,
     required this.screening,
     required this.reminders,
+    required this.exporter,
     required super.child,
   });
 
@@ -32,6 +34,7 @@ class AppScope extends InheritedWidget {
   final WhoCalculator who;
   final ScreeningService screening;
   final ReminderService reminders;
+  final ReportExporter exporter;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -47,5 +50,6 @@ class AppScope extends InheritedWidget {
       lock != oldWidget.lock ||
       who != oldWidget.who ||
       screening != oldWidget.screening ||
-      reminders != oldWidget.reminders;
+      reminders != oldWidget.reminders ||
+      exporter != oldWidget.exporter;
 }

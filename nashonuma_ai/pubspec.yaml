@@ -78,6 +78,8 @@ flutter:
     - assets/who/
     # On-device screening models (random forests exported from ml/), see lib/core/ml/.
     - assets/models/
+    # Noto fonts for the PDF reports (Latin and Urdu), see lib/core/reports/.
+    - assets/fonts/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

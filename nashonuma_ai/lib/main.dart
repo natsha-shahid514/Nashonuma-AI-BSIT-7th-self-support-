@@ -15,6 +15,7 @@ import 'services/app_lock_service.dart';
 import 'services/notification_scheduler.dart';
 import 'services/preferences_service.dart';
 import 'services/reminder_service.dart';
+import 'services/report_exporter.dart';
 import 'services/secure_screen.dart';
 
 Future<void> main() async {
@@ -33,6 +34,8 @@ Future<void> main() async {
   final reminders = ReminderService(await SharedPreferences.getInstance(), scheduler);
   // Put scheduled reminders back in step with the saved settings and language.
   await reminders.refresh(preferences.language.locale);
+  // Report files from earlier exports hold child data, so clear them out.
+  await const SystemReportExporter().cleanUp().catchError((Object _) {});
   final database = await AppDatabase.open();
   runApp(NashonumaApp(
     preferences: preferences,

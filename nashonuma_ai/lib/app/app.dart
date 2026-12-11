@@ -8,6 +8,7 @@ import '../l10n/app_language.dart';
 import '../services/app_lock_service.dart';
 import '../services/preferences_service.dart';
 import '../services/reminder_service.dart';
+import '../services/report_exporter.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_strings.dart';
 import 'app_lock_gate.dart';
@@ -25,6 +26,7 @@ class NashonumaApp extends StatefulWidget {
     required this.who,
     required this.screening,
     required this.reminders,
+    this.exporter = const SystemReportExporter(),
   });
 
   final PreferencesService preferences;
@@ -34,6 +36,9 @@ class NashonumaApp extends StatefulWidget {
   final WhoCalculator who;
   final ScreeningService screening;
   final ReminderService reminders;
+
+  /// Shares or prints finished reports. Tests pass a fake.
+  final ReportExporter exporter;
 
   @override
   State<NashonumaApp> createState() => _NashonumaAppState();
@@ -52,6 +57,7 @@ class _NashonumaAppState extends State<NashonumaApp> {
       who: widget.who,
       screening: widget.screening,
       reminders: widget.reminders,
+      exporter: widget.exporter,
       // Rebuilds the whole app when the language changes.
       child: ListenableBuilder(
         listenable: widget.preferences,
