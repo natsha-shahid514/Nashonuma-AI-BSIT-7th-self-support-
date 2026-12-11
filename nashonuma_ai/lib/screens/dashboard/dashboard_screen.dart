@@ -1,6 +1,9 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_scope.dart';
+import '../../app/routes.dart';
+import '../../models/child.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -9,54 +12,84 @@ import '../../utils/coming_soon.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/brand_mark.dart';
+import '../../widgets/child_tile.dart';
 import '../../widgets/disclaimer_banner.dart';
+import '../../widgets/live_query.dart';
 import '../../widgets/section_header.dart';
 import '../shell/main_shell.dart';
 import 'dashboard_summary.dart';
 
-/// Home tab: greeting, summary counts, quick actions and recent activity.
+/// Home tab: greeting, summary counts, quick actions and recent registrations.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({
-    super.key,
-    required this.onOpenTab,
-    this.summary = DashboardSummary.empty,
-    this.now,
-  });
+  const DashboardScreen({super.key, required this.onOpenTab, this.now});
 
   /// Switches the bottom-bar tab (e.g. a quick action that opens Reports).
   final ValueChanged<AppTab> onOpenTab;
-  final DashboardSummary summary;
 
   /// Fixed time for tests; defaults to the current time.
   final DateTime? now;
 
+  static const recentLimit = 3;
+
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(child: _Header(now: now ?? DateTime.now(), summary: summary)),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xxl),
-          sliver: SliverList.list(
-            children: [
-              if (!summary.hasChildren) ...[
-                const _GettingStartedCard(),
-                const SizedBox(height: AppSpacing.xl),
-              ],
-              const SectionHeader(title: 'Quick actions'),
-              _QuickActions(onOpenTab: onOpenTab),
-              const SizedBox(height: AppSpacing.xl),
-              const SectionHeader(title: 'Recent activity'),
-              const _RecentActivityEmpty(),
-              const SizedBox(height: AppSpacing.xl),
-              const DisclaimerBanner(compact: true),
-            ],
-          ),
-        ),
-      ],
+    final repo = AppScope.of(context).children;
+    return LiveQuery<(DashboardSummary, List<Child>)>(
+      listenable: repo,
+      load: () async {
+        final count = await repo.count();
+        final recent = await repo.list(limit: recentLimit);
+        return (DashboardSummary(childrenCount: count, measurementsCount: 0, followUpsDue: 0), recent);
+      },
+      builder: (context, snapshot) {
+        final (summary, recent) = snapshot.data ?? (DashboardSummary.empty, const <Child>[]);
+        final loaded = snapshot.hasData;
+        return CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: _Header(now: now ?? DateTime.now(), summary: summary)),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xxl),
+              sliver: SliverList.list(
+                children: [
+                  if (loaded && !summary.hasChildren) ...[
+                    const _GettingStartedCard(),
+                    const SizedBox(height: AppSpacing.xl),
+                  ],
+                  const SectionHeader(title: 'Quick actions'),
+                  _QuickActions(onOpenTab: onOpenTab),
+                  const SizedBox(height: AppSpacing.xl),
+                  SectionHeader(
+                    title: 'Recently registered',
+                    trailing: recent.isEmpty
+                        ? null
+                        : TextButton(
+                            onPressed: () => onOpenTab(AppTab.children),
+                            child: const Text('See all'),
+                          ),
+                  ),
+                  if (recent.isEmpty)
+                    const _RecentActivityEmpty()
+                  else
+                    for (final child in recent) ...[
+                      ChildTile(
+                        child: child,
+                        onTap: () => Navigator.of(context).pushNamed(AppRoutes.childDetail, arguments: child.id),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                  const SizedBox(height: AppSpacing.xl),
+                  const DisclaimerBanner(compact: true),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
+
+void _openRegistration(BuildContext context) => Navigator.of(context).pushNamed(AppRoutes.childForm);
 
 String greetingFor(DateTime time) => switch (time.hour) {
       < 12 => 'Good morning',
@@ -209,7 +242,7 @@ class _GettingStartedCard extends StatelessWidget {
           AppButton(
             label: 'Register first child',
             icon: Icons.person_add_alt_1_rounded,
-            onPressed: () => showComingSoon(context, 'Child registration', 3),
+            onPressed: () => _openRegistration(context),
           ),
         ],
       ),
@@ -226,7 +259,7 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = [
       _QuickAction(Icons.person_add_alt_1_rounded, 'Register child', AppColors.primary,
-          () => showComingSoon(context, 'Child registration', 3)),
+          () => _openRegistration(context)),
       _QuickAction(Icons.straighten_rounded, 'New measurement', AppColors.secondary,
           () => showComingSoon(context, 'Measurement entry', 4)),
       _QuickAction(Icons.show_chart_rounded, 'Growth charts', AppColors.info,
@@ -299,7 +332,7 @@ class _RecentActivityEmpty extends StatelessWidget {
           const Icon(Icons.history_rounded, color: AppColors.textMuted),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text('No activity yet. New registrations and screenings will appear here.',
+            child: Text('No children registered yet. New registrations will appear here.',
                 style: text.bodyMedium),
           ),
         ],

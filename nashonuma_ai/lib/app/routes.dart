@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/child.dart';
+import '../screens/children/child_detail_screen.dart';
+import '../screens/children/child_form_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/shell/main_shell.dart';
 import '../screens/splash/splash_screen.dart';
@@ -10,11 +13,19 @@ abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const home = '/home';
 
+  /// Argument: the [Child] to edit, or null to register a new child.
+  static const childForm = '/children/form';
+
+  /// Argument: the child's database id (int).
+  static const childDetail = '/children/detail';
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
       splash => const SplashScreen(),
       onboarding => const OnboardingScreen(),
       home => const MainShell(),
+      childForm => ChildFormScreen(existing: settings.arguments as Child?),
+      childDetail => ChildDetailScreen(childId: settings.arguments! as int),
       _ => const MainShell(),
     };
     return _FadeSlideRoute(page: page, settings: settings);

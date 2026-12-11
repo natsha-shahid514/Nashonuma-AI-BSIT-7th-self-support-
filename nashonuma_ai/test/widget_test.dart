@@ -12,6 +12,8 @@ import 'package:nashonuma_ai/screens/splash/splash_screen.dart';
 import 'package:nashonuma_ai/services/preferences_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/in_memory_child_repository.dart';
+
 Future<PreferencesService> _prefs(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
   return PreferencesService.create();
@@ -24,7 +26,7 @@ Future<void> _passSplash(WidgetTester tester) async {
 
 void main() {
   testWidgets('first launch: splash leads to onboarding', (tester) async {
-    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({})));
+    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository()));
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text('Nashonuma-AI'), findsOneWidget);
 
@@ -35,14 +37,14 @@ void main() {
 
   testWidgets('returning user: splash leads to home', (tester) async {
     final prefs = await _prefs({'onboarding_complete_v1': true});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository()));
     await _passSplash(tester);
     expect(find.byType(MainShell), findsOneWidget);
   });
 
   testWidgets('onboarding: Next advances, Get started needs acknowledgement', (tester) async {
     final prefs = await _prefs({});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository()));
     await _passSplash(tester);
 
     // Walk through every slide with Next.
@@ -67,7 +69,7 @@ void main() {
   });
 
   testWidgets('Skip jumps to the last slide; Back returns', (tester) async {
-    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({})));
+    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository()));
     await _passSplash(tester);
 
     await tester.tap(find.text('Skip'));
@@ -81,7 +83,7 @@ void main() {
 
   Future<PreferencesService> openShell(WidgetTester tester) async {
     final prefs = await _prefs({'onboarding_complete_v1': true});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository()));
     await _passSplash(tester);
     return prefs;
   }
@@ -140,10 +142,13 @@ void main() {
 
   testWidgets('features from later phases show a "coming in Phase N" message', (tester) async {
     await openShell(tester);
-    await centre(tester, find.text('Register first child'));
-    await tester.tap(find.text('Register first child'));
+    final action = find.text('New measurement');
+    await tester.scrollUntilVisible(action, 200,
+        scrollable: find.descendant(of: find.byType(DashboardScreen), matching: find.byType(Scrollable)));
+    await centre(tester, action);
+    await tester.tap(action);
     await tester.pump();
-    expect(find.text('Child registration is added in Phase 3.'), findsOneWidget);
+    expect(find.text('Measurement entry is added in Phase 4.'), findsOneWidget);
   });
 
   testWidgets('back button on another tab returns to Home first', (tester) async {
@@ -187,7 +192,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final prefs = await _prefs({});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository()));
     await tester.pump(const Duration(milliseconds: 1600));
     await _passSplash(tester);
     for (var i = 1; i < onboardingSlides.length; i++) {
