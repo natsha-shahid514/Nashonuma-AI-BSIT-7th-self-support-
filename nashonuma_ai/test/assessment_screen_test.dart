@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
 import 'support/test_lock.dart';
+import 'support/screening_test_data.dart';
 import 'support/who_test_data.dart';
 
 final _today = dateOnly(DateTime.now());
@@ -56,7 +57,7 @@ Future<_Env> _openAssessment(
     children: children,
     measurements: measurements,
     lock: await testLock(),
-    who: testWho,
+    who: testWho, screening: testScreening,
   ));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();
@@ -77,6 +78,14 @@ Future<void> _openFirstVisit(WidgetTester tester) async {
 
 Finder get _detailScrollable =>
     find.descendant(of: find.byType(MeasurementDetailScreen), matching: find.byType(Scrollable));
+
+/// Scrolls [finder] to the middle of the screen (clear of the bottom bar) and taps it.
+Future<void> _tapCentred(WidgetTester tester, Finder finder) async {
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('severe acute malnutrition: result, indicators and profile chip', (tester) async {
@@ -172,6 +181,71 @@ void main() {
     await tester.scrollUntilVisible(find.textContaining('Screening support only'), 300, scrollable: _detailScrollable);
   });
 
+  group('AI screening card', () {
+    testWidgets('shows a provisional prediction, probabilities and the WHO comparison', (tester) async {
+      await _openAssessment(tester, dob: _yearsAgo(10), weight: 32, height: 138, method: HeightMethod.height);
+      await _openFirstVisit(tester);
+      await tester.scrollUntilVisible(find.text('AI screening support'), 300, scrollable: _detailScrollable);
+      expect(find.text('Provisional'), findsOneWidget);
+      expect(find.text('Pattern suggests'), findsOneWidget);
+      expect(find.text('Normal BMI range'), findsOneWidget);
+      expect(find.textContaining('Matches the WHO BMI-for-age result (normal)'), findsOneWidget);
+      expect(find.text('Thin'), findsOneWidget);
+      expect(find.text('Overweight'), findsOneWidget);
+    });
+
+    testWidgets('a child under 24 months gets an explanation instead of a prediction', (tester) async {
+      await _openAssessment(tester, dob: _yearsAgo(1), weight: 9.6, height: 75.7);
+      await _openFirstVisit(tester);
+      await tester.scrollUntilVisible(find.text('AI screening support'), 300, scrollable: _detailScrollable);
+      expect(find.textContaining('available from 24 months'), findsOneWidget);
+      expect(find.text('Pattern suggests'), findsNothing);
+    });
+
+    testWidgets('no card when there is nothing to assess', (tester) async {
+      await _openAssessment(tester, dob: _yearsAgo(0, 4), muac: 14);
+      await _openFirstVisit(tester);
+      expect(find.text('AI screening support'), findsNothing);
+    });
+
+    testWidgets('MUAC-only visit says there is no WHO BMI result to compare', (tester) async {
+      await _openAssessment(tester, dob: _yearsAgo(10), height: 138, muac: 14, method: HeightMethod.height);
+      await _openFirstVisit(tester);
+      await tester.scrollUntilVisible(find.text('AI screening support'), 300, scrollable: _detailScrollable);
+      await tester.scrollUntilVisible(find.textContaining('No WHO BMI-for-age result'), 200, scrollable: _detailScrollable);
+      expect(find.text('Using height and muac'), findsOneWidget);
+    });
+
+    testWidgets('About these models explains accuracy and limits', (tester) async {
+      await _openAssessment(tester, dob: _yearsAgo(10), weight: 32, height: 138, method: HeightMethod.height);
+      await _openFirstVisit(tester);
+      await tester.scrollUntilVisible(find.text('About these models'), 300, scrollable: _detailScrollable);
+      await _tapCentred(tester, find.text('About these models'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('Test accuracy 89.2%'), findsOneWidget);
+      expect(find.textContaining('NHANES'), findsWidgets);
+      expect(find.textContaining('not yet validated for Pakistani children'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('small phone (360x640): both models and the dialog fit without overflow', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await _openAssessment(tester,
+          dob: _yearsAgo(10), weight: 22, height: 138, muac: 14, method: HeightMethod.height);
+      await _openFirstVisit(tester);
+      await tester.scrollUntilVisible(find.text('About these models'), 300, scrollable: _detailScrollable);
+      await _tapCentred(tester, find.text('About these models'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('ZScoreBar', () {
     Future<void> pumpBar(WidgetTester tester, double z, {double width = 300}) => tester.pumpWidget(MaterialApp(
           home: Scaffold(
@@ -212,7 +286,7 @@ void main() {
       children: InMemoryChildRepository(),
       measurements: InMemoryMeasurementRepository(),
       lock: await testLock(),
-      who: testWho,
+      who: testWho, screening: testScreening,
     ));
     await tester.pump(SplashScreen.displayDuration);
     await tester.pumpAndSettle();

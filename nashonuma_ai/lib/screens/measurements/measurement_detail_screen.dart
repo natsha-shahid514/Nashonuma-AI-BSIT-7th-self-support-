@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../core/ml/screening_service.dart';
 import '../../core/who/nutrition_status.dart';
 import '../../core/who/who_calculator.dart';
 import '../../models/child.dart';
@@ -20,6 +21,7 @@ import '../../widgets/severity_style.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_chip.dart';
 import '../../widgets/z_score_bar.dart';
+import 'ai_screening_card.dart';
 import 'measurement_form_screen.dart';
 
 /// Which visit to show.
@@ -46,6 +48,18 @@ class MeasurementDetailScreen extends StatelessWidget {
     );
     // The visit no longer exists: leave its (now empty) result page too.
     if (result == MeasurementFormResult.deleted && context.mounted) Navigator.of(context).pop();
+  }
+
+  Widget _bodyFor(BuildContext context, Measurement m) {
+    final scope = AppScope.of(context);
+    final assessment = scope.who.assessVisit(child, m);
+    return _AssessmentBody(
+      child: child,
+      measurement: m,
+      assessment: assessment,
+      screening: scope.screening.screen(child, m, assessment),
+      onEdit: () => _edit(context, m),
+    );
   }
 
   @override
@@ -82,12 +96,7 @@ class MeasurementDetailScreen extends StatelessWidget {
               title: 'Measurement not found',
               message: 'This visit may have been deleted.',
             ),
-            _ => _AssessmentBody(
-              child: child,
-              measurement: m,
-              assessment: scope.who.assessVisit(child, m),
-              onEdit: () => _edit(context, m),
-            ),
+            _ => _bodyFor(context, m),
           },
         );
       },
@@ -100,12 +109,14 @@ class _AssessmentBody extends StatelessWidget {
     required this.child,
     required this.measurement,
     required this.assessment,
+    required this.screening,
     required this.onEdit,
   });
 
   final Child child;
   final Measurement measurement;
   final NutritionAssessment assessment;
+  final ScreeningResult screening;
   final VoidCallback onEdit;
 
   @override
@@ -148,6 +159,10 @@ class _AssessmentBody extends StatelessWidget {
             _IndicatorCard(result: r),
             const SizedBox(height: AppSpacing.md),
           ],
+        ],
+        if (assessment.hasResults) ...[
+          const SizedBox(height: AppSpacing.md),
+          AiScreeningCard(result: screening),
         ],
         const SizedBox(height: AppSpacing.md),
         _ValuesCard(measurement: m, assessment: assessment),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ml/screening_service.dart';
 import '../core/who/who_calculator.dart';
 import '../data/child_repository.dart';
 import '../data/measurement_repository.dart';
@@ -20,6 +21,7 @@ class NashonumaApp extends StatefulWidget {
     required this.measurements,
     required this.lock,
     required this.who,
+    required this.screening,
   });
 
   final PreferencesService preferences;
@@ -27,6 +29,7 @@ class NashonumaApp extends StatefulWidget {
   final MeasurementRepository measurements;
   final AppLockService lock;
   final WhoCalculator who;
+  final ScreeningService screening;
 
   @override
   State<NashonumaApp> createState() => _NashonumaAppState();
@@ -43,6 +46,7 @@ class _NashonumaAppState extends State<NashonumaApp> {
       measurements: widget.measurements,
       lock: widget.lock,
       who: widget.who,
+      screening: widget.screening,
       child: MaterialApp(
         title: AppStrings.appName,
         debugShowCheckedModeBanner: false,

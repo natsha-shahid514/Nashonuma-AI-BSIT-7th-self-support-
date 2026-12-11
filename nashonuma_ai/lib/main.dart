@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'core/ml/screening_service.dart';
 import 'core/who/who_calculator.dart';
 import 'core/who/who_tables.dart';
 import 'data/app_database.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   final lock = AppLockService(await SharedPreferences.getInstance());
   await SecureScreen.apply(lock.secureScreen);
   final who = WhoCalculator(await WhoTables.loadFromAssets(rootBundle));
+  final screening = await ScreeningService.loadFromAssets(rootBundle);
   final database = await AppDatabase.open();
   runApp(NashonumaApp(
     preferences: preferences,
@@ -27,5 +29,6 @@ Future<void> main() async {
     measurements: SqliteMeasurementRepository(database),
     lock: lock,
     who: who,
+    screening: screening,
   ));
 }

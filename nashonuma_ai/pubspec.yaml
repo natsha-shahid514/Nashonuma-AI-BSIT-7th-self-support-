@@ -74,6 +74,8 @@ flutter:
   assets:
     # WHO growth reference tables (LMS values), see lib/core/who/.
     - assets/who/
+    # On-device screening models (random forests exported from ml/), see lib/core/ml/.
+    - assets/models/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
