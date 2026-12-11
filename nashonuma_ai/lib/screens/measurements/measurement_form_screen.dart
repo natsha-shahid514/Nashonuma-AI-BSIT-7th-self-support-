@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/routes.dart';
 import '../../data/measurement_repository.dart';
 import '../../models/child.dart';
 import '../../models/measurement.dart';
@@ -13,6 +14,13 @@ import '../../utils/age.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/child_tile.dart';
+import 'measurement_detail_screen.dart';
+
+/// How the form was closed, when the caller needs to know.
+enum MeasurementFormResult {
+  /// The visit was deleted from the edit form.
+  deleted,
+}
 
 /// What the measurement form needs: whose measurement, and the one being edited (if any).
 class MeasurementFormArgs {
@@ -111,8 +119,14 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
       measuredOn: _date,
       heightCm: height == null ? null : double.parse(height.toStringAsFixed(1)),
       heightMethod: height == null ? null : _method,
-      weightKg: switch (parseMeasure(_weight.text)) { final w? => double.parse(w.toStringAsFixed(2)), _ => null },
-      muacCm: switch (parseMeasure(_muac.text)) { final m? => double.parse(m.toStringAsFixed(1)), _ => null },
+      weightKg: switch (parseMeasure(_weight.text)) {
+        final w? => double.parse(w.toStringAsFixed(2)),
+        _ => null,
+      },
+      muacCm: switch (parseMeasure(_muac.text)) {
+        final m? => double.parse(m.toStringAsFixed(1)),
+        _ => null,
+      },
       oedema: _oedema,
       notes: notes.isEmpty ? null : notes,
       createdAt: _existing?.createdAt ?? now,
@@ -129,20 +143,30 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
     final m = _build();
     try {
       final history = await repo.forChild(_child.id!);
-      final warnings = measurementWarnings(m, _child, previousMeasurement(history, m.measuredOn, excludeId: m.id));
+      final warnings = measurementWarnings(
+        m,
+        _child,
+        previousMeasurement(history, m.measuredOn, excludeId: m.id),
+      );
       if (warnings.isNotEmpty && !await _confirmWarnings(warnings)) return;
       if (!mounted) return;
       // Show the spinner only once saving is confirmed, not behind the dialog.
       setState(() => _saving = true);
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
       if (_isEdit) {
         await repo.update(m);
+        navigator.pop();
+        messenger.showSnackBar(const SnackBar(content: Text('Measurement updated')));
       } else {
-        await repo.create(m);
+        final saved = await repo.create(m);
+        // Show the WHO result straight away, in place of the form.
+        navigator.pushReplacementNamed(
+          AppRoutes.measurementDetail,
+          arguments: MeasurementDetailArgs(child: _child, measurementId: saved.id!),
+        );
+        messenger.showSnackBar(const SnackBar(content: Text('Measurement saved')));
       }
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_isEdit ? 'Measurement updated' : 'Measurement saved')));
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -184,8 +208,10 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete this measurement?'),
-        content: Text('The visit on ${DateFormat('d MMM y').format(_existing!.measuredOn)} '
-            'will be removed permanently.'),
+        content: Text(
+          'The visit on ${DateFormat('d MMM y').format(_existing!.measuredOn)} '
+          'will be removed permanently.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
           TextButton(
@@ -200,7 +226,7 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await AppScope.of(context).measurements.delete(_existing!.id!);
-    navigator.pop();
+    navigator.pop(MeasurementFormResult.deleted);
     messenger.showSnackBar(const SnackBar(content: Text('Measurement deleted')));
   }
 
@@ -262,8 +288,7 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                 width: double.infinity,
                 child: SegmentedButton<HeightMethod>(
                   segments: [
-                    for (final m in HeightMethod.values)
-                      ButtonSegment(value: m, label: Text(m.description)),
+                    for (final m in HeightMethod.values) ButtonSegment(value: m, label: Text(m.description)),
                   ],
                   selected: {_method},
                   showSelectedIcon: false,
@@ -285,8 +310,12 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                 label: _method == HeightMethod.length ? 'Length' : 'Height',
                 unit: 'cm',
                 icon: Icons.height_rounded,
-                validator: (v) => validateMeasureField(v ?? '',
-                    min: MeasurementLimits.heightMin, max: MeasurementLimits.heightMax, unit: 'cm'),
+                validator: (v) => validateMeasureField(
+                  v ?? '',
+                  min: MeasurementLimits.heightMin,
+                  max: MeasurementLimits.heightMax,
+                  unit: 'cm',
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               _NumberField(
@@ -294,8 +323,12 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                 label: 'Weight',
                 unit: 'kg',
                 icon: Icons.monitor_weight_outlined,
-                validator: (v) => validateMeasureField(v ?? '',
-                    min: MeasurementLimits.weightMin, max: MeasurementLimits.weightMax, unit: 'kg'),
+                validator: (v) => validateMeasureField(
+                  v ?? '',
+                  min: MeasurementLimits.weightMin,
+                  max: MeasurementLimits.weightMax,
+                  unit: 'kg',
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               _NumberField(
@@ -304,14 +337,20 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                 unit: 'cm',
                 icon: Icons.straighten_rounded,
                 helper: muacApplies ? null : 'MUAC cut-offs apply to 6–59 months; optional at this age.',
-                validator: (v) => validateMeasureField(v ?? '',
-                    min: MeasurementLimits.muacMin, max: MeasurementLimits.muacMax, unit: 'cm'),
+                validator: (v) => validateMeasureField(
+                  v ?? '',
+                  min: MeasurementLimits.muacMin,
+                  max: MeasurementLimits.muacMax,
+                  unit: 'cm',
+                ),
               ),
               if (_showEmptyError)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm, left: AppSpacing.md),
-                  child: Text('Enter at least one of height, weight or MUAC',
-                      style: text.bodySmall?.copyWith(color: AppColors.danger)),
+                  child: Text(
+                    'Enter at least one of height, weight or MUAC',
+                    style: text.bodySmall?.copyWith(color: AppColors.danger),
+                  ),
                 ),
               const SizedBox(height: AppSpacing.md),
               SwitchListTile(
@@ -333,7 +372,9 @@ class _MeasurementFormScreenState extends State<MeasurementFormScreen> {
                 maxLines: 3,
                 minLines: 2,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(hintText: 'E.g. child was unwell, measured with clothes on'),
+                decoration: const InputDecoration(
+                  hintText: 'E.g. child was unwell, measured with clothes on',
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
@@ -357,9 +398,9 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-      );
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
 }
 
 class _NumberField extends StatelessWidget {
@@ -381,17 +422,17 @@ class _NumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-        textInputAction: TextInputAction.next,
-        validator: validator,
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: unit,
-          prefixIcon: Icon(icon),
-          helperText: helper,
-          helperMaxLines: 2,
-        ),
-      );
+    controller: controller,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+    textInputAction: TextInputAction.next,
+    validator: validator,
+    decoration: InputDecoration(
+      labelText: label,
+      suffixText: unit,
+      prefixIcon: Icon(icon),
+      helperText: helper,
+      helperMaxLines: 2,
+    ),
+  );
 }

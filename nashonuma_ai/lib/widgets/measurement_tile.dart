@@ -1,20 +1,31 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/who/nutrition_status.dart';
 import '../models/child.dart';
 import '../models/measurement.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../utils/age.dart';
 import 'app_card.dart';
+import 'severity_style.dart';
 import 'status_chip.dart';
 
 /// One measurement visit: date, age at the visit and the values recorded.
 class MeasurementTile extends StatelessWidget {
-  const MeasurementTile({super.key, required this.measurement, required this.child, this.onTap});
+  const MeasurementTile({
+    super.key,
+    required this.measurement,
+    required this.child,
+    this.assessment,
+    this.onTap,
+  });
 
   final Measurement measurement;
   final Child child;
+
+  /// The WHO result for this visit; shown as a status chip when given.
+  final NutritionAssessment? assessment;
   final VoidCallback? onTap;
 
   @override
@@ -31,9 +42,7 @@ class MeasurementTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(DateFormat('d MMM y').format(m.measuredOn), style: text.titleSmall),
-              ),
+              Expanded(child: Text(DateFormat('d MMM y').format(m.measuredOn), style: text.titleSmall)),
               Text('Age ${age.label}', style: text.bodySmall),
               if (onTap != null) ...[
                 const SizedBox(width: AppSpacing.xs),
@@ -41,6 +50,13 @@ class MeasurementTile extends StatelessWidget {
               ],
             ],
           ),
+          if (assessment != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusChip(label: assessment!.headline, tone: assessment!.tone),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
@@ -51,7 +67,8 @@ class MeasurementTile extends StatelessWidget {
                   label: m.heightMethod == HeightMethod.length ? 'Length' : 'Height',
                   value: '${formatMeasure(m.heightCm!)} cm',
                 ),
-              if (m.weightKg != null) _Value(label: 'Weight', value: '${formatMeasure(m.weightKg!, decimals: 2)} kg'),
+              if (m.weightKg != null)
+                _Value(label: 'Weight', value: '${formatMeasure(m.weightKg!, decimals: 2)} kg'),
               if (m.muacCm != null) _Value(label: 'MUAC', value: '${formatMeasure(m.muacCm!)} cm'),
               if (bmi != null) _Value(label: 'BMI', value: formatMeasure(bmi)),
             ],

@@ -7,6 +7,7 @@ import '../../models/child.dart';
 import '../../models/measurement.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../measurements/measurement_detail_screen.dart';
 import '../measurements/measurement_form_screen.dart';
 import '../../utils/age.dart';
 import '../../widgets/app_button.dart';
@@ -184,7 +185,15 @@ class _MeasurementsSection extends StatelessWidget {
               AppCard(child: Text('No measurements yet. Add the first visit above.', style: text.bodyMedium))
             else
               for (final m in history) ...[
-                MeasurementTile(measurement: m, child: child, onTap: () => _open(context, m)),
+                MeasurementTile(
+                  measurement: m,
+                  child: child,
+                  assessment: AppScope.of(context).who.assessVisit(child, m),
+                  onTap: () => Navigator.of(context).pushNamed(
+                    AppRoutes.measurementDetail,
+                    arguments: MeasurementDetailArgs(child: child, measurementId: m.id!),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
               ],
           ],

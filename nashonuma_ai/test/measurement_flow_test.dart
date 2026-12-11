@@ -5,6 +5,7 @@ import 'package:nashonuma_ai/models/child.dart';
 import 'package:nashonuma_ai/models/measurement.dart';
 import 'package:nashonuma_ai/screens/children/child_detail_screen.dart';
 import 'package:nashonuma_ai/screens/dashboard/dashboard_screen.dart';
+import 'package:nashonuma_ai/screens/measurements/measurement_detail_screen.dart';
 import 'package:nashonuma_ai/screens/measurements/measurement_form_screen.dart';
 import 'package:nashonuma_ai/screens/splash/splash_screen.dart';
 import 'package:nashonuma_ai/services/preferences_service.dart';
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
 import 'support/test_lock.dart';
+import 'support/who_test_data.dart';
 
 final _today = dateOnly(DateTime.now());
 
@@ -24,7 +26,7 @@ Future<void> _openApp(WidgetTester tester, InMemoryChildRepository children,
     InMemoryMeasurementRepository measurements) async {
   SharedPreferences.setMockInitialValues({'onboarding_complete_v1': true});
   final prefs = await PreferencesService.create();
-  await tester.pumpWidget(NashonumaApp(preferences: prefs, children: children, measurements: measurements, lock: await testLock()));
+  await tester.pumpWidget(NashonumaApp(preferences: prefs, children: children, measurements: measurements, lock: await testLock(), who: testWho));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();
 }
@@ -74,14 +76,28 @@ void main() {
     await tester.enterText(_field('MUAC (mid-upper arm)'), '15.1');
     await _tap(tester, find.text('Save measurement'));
 
-    expect(find.byType(ChildDetailScreen), findsOneWidget);
+    // The WHO result opens straight away.
+    expect(find.byType(MeasurementDetailScreen), findsOneWidget);
+    expect(find.text('Growth assessment'), findsOneWidget);
     expect(find.text('Measurement saved'), findsOneWidget);
     final saved = measurements.items.single;
     expect((saved.heightCm, saved.heightMethod, saved.weightKg, saved.muacCm, saved.measuredOn),
         (95.4, HeightMethod.height, 14.25, 15.1, _today));
+    final child = (await children.list()).single;
+    expect(find.text(testWho.assessVisit(child, saved).headline), findsOneWidget);
+    expect(find.text('Height-for-age'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Recorded values'), 200,
+        scrollable: find.descendant(of: find.byType(MeasurementDetailScreen), matching: find.byType(Scrollable)));
+    expect(find.text('95.4 cm'), findsOneWidget);
+
+    // Back goes to the profile, where the visit is listed with its status.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ChildDetailScreen), findsOneWidget);
     expect(find.text('95.4 cm'), findsOneWidget);
     expect(find.text('14.25 kg'), findsOneWidget);
     expect(find.text('1 visit'), findsOneWidget);
+    expect(find.text(testWho.assessVisit(child, saved).headline), findsOneWidget);
   });
 
   testWidgets('unusual values ask for a check before saving', (tester) async {
@@ -109,11 +125,11 @@ void main() {
     await _tap(tester, find.text('Save measurement'));
     await tester.tap(find.text('Save anyway'));
     await tester.pumpAndSettle();
-    expect(find.byType(ChildDetailScreen), findsOneWidget);
+    expect(find.byType(MeasurementDetailScreen), findsOneWidget);
     expect(measurements.items, hasLength(2));
   });
 
-  testWidgets('edit and delete a measurement', (tester) async {
+  testWidgets('open, edit and delete a measurement', (tester) async {
     final children = InMemoryChildRepository();
     final measurements = InMemoryMeasurementRepository();
     final child = await _addChild(children);
@@ -123,18 +139,34 @@ void main() {
     await _openApp(tester, children, measurements);
     await _openProfile(tester, 'NA-TEST01');
 
+    // Tapping a visit opens its assessment.
     await _tap(tester, find.text('14 kg'));
+    expect(find.byType(MeasurementDetailScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
     expect(find.text('Edit measurement'), findsOneWidget);
     expect(tester.widget<TextFormField>(_field('Weight')).controller!.text, '14');
 
     await tester.enterText(_field('Weight'), '14.6');
     await _tap(tester, find.text('Bilateral pitting oedema'));
     await _tap(tester, find.text('Save changes'));
+    // Back on the assessment, which shows the new values.
+    expect(find.byType(MeasurementDetailScreen), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Recorded values'), 200,
+        scrollable: find.descendant(of: find.byType(MeasurementDetailScreen), matching: find.byType(Scrollable)));
     expect(find.text('14.6 kg'), findsOneWidget);
-    expect(find.text('Bilateral oedema'), findsOneWidget);
+    expect(find.text('Present'), findsOneWidget);
     expect(measurements.items.single.oedema, isTrue);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Bilateral oedema'), findsOneWidget);
+
+    // Deleting from the edit form leaves both the form and the assessment.
     await _tap(tester, find.text('14.6 kg'));
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
@@ -173,9 +205,12 @@ void main() {
     expect(find.byType(MeasurementFormScreen), findsOneWidget);
     expect(find.text('NA-TEST02'), findsOneWidget);
 
-    // Saving updates the dashboard count.
+    // Saving shows the result; going back returns to the dashboard with the new count.
     await tester.enterText(_field('Weight'), '9');
     await _tap(tester, find.text('Save measurement'));
+    expect(find.byType(MeasurementDetailScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.bySemanticsLabel('Measurements: 1'), -150,
         scrollable: find.descendant(of: find.byType(DashboardScreen), matching: find.byType(Scrollable)).first);
     expect(find.bySemanticsLabel('Measurements: 1'), findsOneWidget);

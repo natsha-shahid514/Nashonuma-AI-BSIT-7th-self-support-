@@ -19,12 +19,17 @@ Future<void> startMeasurementForChild(BuildContext context) async {
   if (children.isEmpty) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: const Text('Register a child first.'),
-        // With an action, snackbars stay until dismissed by default; let this one time out.
-        persist: false,
-        action: SnackBarAction(label: 'Register', onPressed: () => navigator.pushNamed(AppRoutes.childForm)),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Register a child first.'),
+          // With an action, snackbars stay until dismissed by default; let this one time out.
+          persist: false,
+          action: SnackBarAction(
+            label: 'Register',
+            onPressed: () => navigator.pushNamed(AppRoutes.childForm),
+          ),
+        ),
+      );
     return;
   }
   final chosen = await showModalBottomSheet<Child>(
@@ -89,10 +94,8 @@ class _ChildPickerState extends State<_ChildPicker> {
                       padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
                       itemCount: shown.length,
                       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-                      itemBuilder: (context, i) => ChildTile(
-                        child: shown[i],
-                        onTap: () => Navigator.of(context).pop(shown[i]),
-                      ),
+                      itemBuilder: (context, i) =>
+                          ChildTile(child: shown[i], onTap: () => Navigator.of(context).pop(shown[i])),
                     ),
             ),
           ],

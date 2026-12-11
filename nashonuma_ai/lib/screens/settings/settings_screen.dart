@@ -39,6 +39,28 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  void _showReferences(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Growth references'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Z-scores and categories follow the World Health Organization:\n\n'
+            '• Birth to under 5 years: WHO Child Growth Standards (2006).\n'
+            '• 5 to under 19 years: WHO Growth Reference (2007).\n'
+            '• Acute malnutrition at 6–59 months also uses MUAC: below 11.5 cm is severe, '
+            'below 12.5 cm is moderate.\n\n'
+            'Results are screening support. They are not a diagnosis.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -88,6 +110,12 @@ class SettingsScreen extends StatelessWidget {
           const _GroupLabel('About'),
           _SettingsGroup(
             children: [
+              _SettingsTile(
+                icon: Icons.straighten_rounded,
+                title: 'Growth references',
+                subtitle: 'WHO 2006 standards and 2007 reference',
+                onTap: () => _showReferences(context),
+              ),
               _SettingsTile(
                 icon: Icons.lock_outline_rounded,
                 title: 'Privacy & data',

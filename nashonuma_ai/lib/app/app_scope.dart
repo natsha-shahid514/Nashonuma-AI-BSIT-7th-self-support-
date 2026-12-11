@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/who/who_calculator.dart';
 import '../data/child_repository.dart';
 import '../data/measurement_repository.dart';
 import '../services/app_lock_service.dart';
 import '../services/preferences_service.dart';
 
 /// Makes app-wide services available to every screen:
-/// `AppScope.of(context).preferences`, `.children`, `.measurements`, `.lock`.
+/// `AppScope.of(context).preferences`, `.children`, `.measurements`, `.lock`, `.who`.
 ///
 /// More services (WHO calculator, ML model) are added here in later phases.
 class AppScope extends InheritedWidget {
@@ -16,6 +17,7 @@ class AppScope extends InheritedWidget {
     required this.children,
     required this.measurements,
     required this.lock,
+    required this.who,
     required super.child,
   });
 
@@ -23,6 +25,7 @@ class AppScope extends InheritedWidget {
   final ChildRepository children;
   final MeasurementRepository measurements;
   final AppLockService lock;
+  final WhoCalculator who;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -35,5 +38,6 @@ class AppScope extends InheritedWidget {
       preferences != oldWidget.preferences ||
       children != oldWidget.children ||
       measurements != oldWidget.measurements ||
-      lock != oldWidget.lock;
+      lock != oldWidget.lock ||
+      who != oldWidget.who;
 }
