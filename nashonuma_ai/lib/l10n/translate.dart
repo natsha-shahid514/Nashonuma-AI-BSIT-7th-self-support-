@@ -27,6 +27,6 @@ extension TranslateContext on BuildContext {
   String tr(String english, [Map<String, Object>? args]) =>
       translate(Localizations.localeOf(this), english, args);
 
-  /// True when the app is showing Urdu (and so laying out right to left).
+  /// True when the app is showing Urdu.
   bool get isUrdu => Localizations.localeOf(this).languageCode == 'ur';
 }

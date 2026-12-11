@@ -15,8 +15,6 @@ enum AppLanguage {
 
   Locale get locale => Locale(code);
 
-  bool get isRtl => this == urdu;
-
   static AppLanguage fromCode(String? code) =>
       values.firstWhere((l) => l.code == code, orElse: () => english);
 

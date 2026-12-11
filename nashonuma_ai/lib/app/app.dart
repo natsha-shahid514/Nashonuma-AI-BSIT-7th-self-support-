@@ -69,8 +69,12 @@ class _NashonumaAppState extends State<NashonumaApp> {
             navigatorKey: _navigatorKey,
             initialRoute: AppRoutes.splash,
             onGenerateRoute: AppRoutes.onGenerateRoute,
-            builder: (context, child) =>
-                AppLockGate(lock: widget.lock, navigatorKey: _navigatorKey, child: child!),
+            // Urdu text is shown, but the screen layout is not mirrored: the
+            // Urdu locale would otherwise flip everything to right to left.
+            builder: (context, child) => Directionality(
+              textDirection: TextDirection.ltr,
+              child: AppLockGate(lock: widget.lock, navigatorKey: _navigatorKey, child: child!),
+            ),
           );
         },
       ),
