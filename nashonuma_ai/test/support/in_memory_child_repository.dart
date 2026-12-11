@@ -67,4 +67,10 @@ class InMemoryChildRepository extends ChildRepository {
     _children.removeWhere((c) => c.id == id);
     notifyListeners();
   }
+
+  @override
+  Future<void> deleteAll() async {
+    _children.clear();
+    notifyListeners();
+  }
 }

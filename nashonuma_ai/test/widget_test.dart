@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
+import 'support/test_lock.dart';
 
 Future<PreferencesService> _prefs(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
@@ -27,7 +28,7 @@ Future<void> _passSplash(WidgetTester tester) async {
 
 void main() {
   testWidgets('first launch: splash leads to onboarding', (tester) async {
-    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     expect(find.byType(SplashScreen), findsOneWidget);
     expect(find.text('Nashonuma-AI'), findsOneWidget);
 
@@ -38,14 +39,14 @@ void main() {
 
   testWidgets('returning user: splash leads to home', (tester) async {
     final prefs = await _prefs({'onboarding_complete_v1': true});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     await _passSplash(tester);
     expect(find.byType(MainShell), findsOneWidget);
   });
 
   testWidgets('onboarding: Next advances, Get started needs acknowledgement', (tester) async {
     final prefs = await _prefs({});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     await _passSplash(tester);
 
     // Walk through every slide with Next.
@@ -70,7 +71,7 @@ void main() {
   });
 
   testWidgets('Skip jumps to the last slide; Back returns', (tester) async {
-    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: await _prefs({}), children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     await _passSplash(tester);
 
     await tester.tap(find.text('Skip'));
@@ -84,7 +85,7 @@ void main() {
 
   Future<PreferencesService> openShell(WidgetTester tester) async {
     final prefs = await _prefs({'onboarding_complete_v1': true});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     await _passSplash(tester);
     return prefs;
   }
@@ -169,6 +170,8 @@ void main() {
     await tester.tap(navTab('Settings'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('View introduction again'), 150,
+        scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)));
     await tester.tap(find.text('View introduction again'));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
@@ -179,6 +182,8 @@ void main() {
     await openShell(tester);
     await tester.tap(navTab('Settings'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Privacy & data'), 150,
+        scrollable: find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)));
     await tester.tap(find.text('Privacy & data'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -193,7 +198,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     final prefs = await _prefs({});
-    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository()));
+    await tester.pumpWidget(NashonumaApp(preferences: prefs, children: InMemoryChildRepository(), measurements: InMemoryMeasurementRepository(), lock: await testLock()));
     await tester.pump(const Duration(milliseconds: 1600));
     await _passSplash(tester);
     for (var i = 1; i < onboardingSlides.length; i++) {

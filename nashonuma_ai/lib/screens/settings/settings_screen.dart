@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../services/app_lock_service.dart';
+import '../../services/secure_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/app_strings.dart';
@@ -9,6 +11,7 @@ import '../../widgets/app_card.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/disclaimer_banner.dart';
 import '../../widgets/status_chip.dart';
+import '../lock/pin_setup_screen.dart';
 
 /// Settings tab: app information, upcoming preferences and the introduction replay.
 class SettingsScreen extends StatelessWidget {
@@ -26,12 +29,12 @@ class SettingsScreen extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Privacy & data'),
         content: const Text(
-          'Children are identified by anonymised IDs, not names. Records are kept '
-          'on this device and are only shared when you export a report yourself.',
+          'Children are identified by anonymised IDs, not names. Records are kept only '
+          'in this app\'s private storage on this device. They are excluded from Android '
+          'cloud backup and phone-to-phone transfer, and are only shared when you export '
+          'a report yourself. Turn on App lock to require a PIN.',
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
       ),
     );
   }
@@ -80,6 +83,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const _GroupLabel('Security'),
+          const _SecurityGroup(),
           const _GroupLabel('About'),
           _SettingsGroup(
             children: [
@@ -110,10 +115,12 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.xl, 0, AppSpacing.sm),
-        child: Text(label.toUpperCase(),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textMuted)),
-      );
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.xl, 0, AppSpacing.sm),
+    child: Text(
+      label.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textMuted),
+    ),
+  );
 }
 
 class _SettingsGroup extends StatelessWidget {
@@ -123,26 +130,17 @@ class _SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(indent: 56),
-              children[i],
-            ],
-          ],
-        ),
-      );
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(indent: 56), children[i]],
+      ],
+    ),
+  );
 }
 
 class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.onTap,
-  });
+  const _SettingsTile({required this.icon, required this.title, this.subtitle, this.trailing, this.onTap});
 
   final IconData icon;
   final String title;
@@ -158,8 +156,107 @@ class _SettingsTile extends StatelessWidget {
       leading: Icon(icon, color: AppColors.primary),
       title: Text(title, style: text.titleSmall),
       subtitle: subtitle == null ? null : Text(subtitle!, style: text.bodySmall),
-      trailing: trailing ??
+      trailing:
+          trailing ??
           (onTap != null ? const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted) : null),
+    );
+  }
+}
+
+/// App lock on/off, change PIN, auto-lock delay and hiding the app in recents.
+class _SecurityGroup extends StatelessWidget {
+  const _SecurityGroup();
+
+  static String delayLabel(Duration d) => d == Duration.zero
+      ? 'Immediately'
+      : '${d.inMinutes} ${d.inMinutes == 1 ? 'minute' : 'minutes'} in the background';
+
+  Future<void> _toggleLock(BuildContext context, AppLockService lock, bool on) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final done = await PinSetupScreen.open(context, on ? PinSetupMode.create : PinSetupMode.disable);
+    if (done) {
+      messenger.showSnackBar(SnackBar(content: Text(on ? 'App lock is on' : 'App lock is off')));
+    }
+  }
+
+  Future<void> _chooseDelay(BuildContext context, AppLockService lock) async {
+    final chosen = await showDialog<Duration>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Ask for PIN'),
+        children: [
+          for (final d in AppLockService.lockAfterChoices)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(d),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      d == Duration.zero ? 'Every time the app is reopened' : 'After ${delayLabel(d)}',
+                    ),
+                  ),
+                  if (d == lock.lockAfter) const Icon(Icons.check_rounded, color: AppColors.primary),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await lock.setLockAfter(chosen);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lock = AppScope.of(context).lock;
+    final text = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: lock,
+      builder: (context, _) => _SettingsGroup(
+        children: [
+          SwitchListTile(
+            value: lock.isEnabled,
+            onChanged: (on) => _toggleLock(context, lock, on),
+            secondary: const Icon(Icons.lock_outline_rounded, color: AppColors.primary),
+            title: Text('App lock', style: text.titleSmall),
+            subtitle: Text(
+              lock.isEnabled
+                  ? 'A ${AppLockService.pinLength}-digit PIN is required'
+                  : 'Protect child records with a PIN',
+              style: text.bodySmall,
+            ),
+          ),
+          if (lock.isEnabled) ...[
+            _SettingsTile(
+              icon: Icons.password_rounded,
+              title: 'Change PIN',
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (await PinSetupScreen.open(context, PinSetupMode.change)) {
+                  messenger.showSnackBar(const SnackBar(content: Text('PIN changed')));
+                }
+              },
+            ),
+            _SettingsTile(
+              icon: Icons.timer_outlined,
+              title: 'Ask for PIN',
+              subtitle: lock.lockAfter == Duration.zero
+                  ? 'Every time the app is reopened'
+                  : 'After ${delayLabel(lock.lockAfter)}',
+              onTap: () => _chooseDelay(context, lock),
+            ),
+          ],
+          SwitchListTile(
+            value: lock.secureScreen,
+            onChanged: (on) async {
+              await lock.setSecureScreen(on);
+              await SecureScreen.apply(on);
+            },
+            secondary: const Icon(Icons.visibility_off_outlined, color: AppColors.primary),
+            title: Text('Hide in recent apps', style: text.titleSmall),
+            subtitle: Text('Also blocks screenshots of the app', style: text.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 }

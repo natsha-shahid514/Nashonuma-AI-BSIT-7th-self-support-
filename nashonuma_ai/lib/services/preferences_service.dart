@@ -13,6 +13,5 @@ class PreferencesService {
 
   bool get onboardingComplete => _prefs.getBool(_kOnboardingComplete) ?? false;
 
-  Future<void> setOnboardingComplete(bool value) =>
-      _prefs.setBool(_kOnboardingComplete, value);
+  Future<void> setOnboardingComplete(bool value) => _prefs.setBool(_kOnboardingComplete, value);
 }

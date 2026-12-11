@@ -28,6 +28,9 @@ abstract class ChildRepository extends ChangeNotifier {
   Future<Child> update(Child child);
 
   Future<void> delete(int id);
+
+  /// Deletes every child (and, through the database, all measurements).
+  Future<void> deleteAll();
 }
 
 /// Generates anonymised child IDs such as `NA-7K3P2Q`.
@@ -127,6 +130,12 @@ class SqliteChildRepository extends ChildRepository {
   @override
   Future<void> delete(int id) async {
     await _db.delete(_table, where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    await _db.delete(_table);
     notifyListeners();
   }
 

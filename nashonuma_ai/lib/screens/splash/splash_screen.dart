@@ -51,7 +51,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void _continue() {
     if (!mounted) return;
     final done = AppScope.of(context).preferences.onboardingComplete;
-    Navigator.of(context).pushReplacementNamed(done ? AppRoutes.home : AppRoutes.onboarding);
+    final name = done ? AppRoutes.home : AppRoutes.onboarding;
+    final navigator = Navigator.of(context);
+    final splashRoute = ModalRoute.of(context)!;
+    if (splashRoute.isCurrent) {
+      navigator.pushReplacementNamed(name);
+    } else {
+      // The lock screen is on top: swap the splash out underneath it.
+      navigator.replace(oldRoute: splashRoute, newRoute: AppRoutes.onGenerateRoute(RouteSettings(name: name)));
+    }
   }
 
   @override

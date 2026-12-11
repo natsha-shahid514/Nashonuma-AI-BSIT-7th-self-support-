@@ -11,12 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
+import 'support/test_lock.dart';
 
 Future<InMemoryChildRepository> _openApp(WidgetTester tester, {InMemoryChildRepository? repo}) async {
   SharedPreferences.setMockInitialValues({'onboarding_complete_v1': true});
   final prefs = await PreferencesService.create();
   final children = repo ?? InMemoryChildRepository();
-  await tester.pumpWidget(NashonumaApp(preferences: prefs, children: children, measurements: InMemoryMeasurementRepository()));
+  await tester.pumpWidget(NashonumaApp(preferences: prefs, children: children, measurements: InMemoryMeasurementRepository(), lock: await testLock()));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();
   return children;

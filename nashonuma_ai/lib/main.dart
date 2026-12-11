@@ -5,16 +5,23 @@ import 'app/app.dart';
 import 'data/app_database.dart';
 import 'data/child_repository.dart';
 import 'data/measurement_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'services/app_lock_service.dart';
 import 'services/preferences_service.dart';
+import 'services/secure_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final preferences = await PreferencesService.create();
+  final lock = AppLockService(await SharedPreferences.getInstance());
+  await SecureScreen.apply(lock.secureScreen);
   final database = await AppDatabase.open();
   runApp(NashonumaApp(
     preferences: preferences,
     children: SqliteChildRepository(database),
     measurements: SqliteMeasurementRepository(database),
+    lock: lock,
   ));
 }
