@@ -33,7 +33,11 @@ Future<void> main() async {
   await scheduler.initialize();
   final reminders = ReminderService(await SharedPreferences.getInstance(), scheduler);
   // Put scheduled reminders back in step with the saved settings and language.
-  await reminders.refresh(preferences.language.locale);
+  try {
+    await reminders.refresh(preferences.language.locale);
+  } catch (_) {
+    // A reminder that cannot be scheduled must never stop the app from starting.
+  }
   // Report files from earlier exports hold child data, so clear them out.
   await const SystemReportExporter().cleanUp().catchError((Object _) {});
   final database = await AppDatabase.open();

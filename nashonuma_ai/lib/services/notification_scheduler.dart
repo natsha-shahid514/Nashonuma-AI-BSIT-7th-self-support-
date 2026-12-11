@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'device_time_zone.dart';
+
 /// Shows notifications at a chosen time. [LocalNotificationScheduler] is the
 /// real one; tests use a fake so reminder logic can be checked without a phone.
 abstract class NotificationScheduler {
@@ -66,16 +68,10 @@ class LocalNotificationScheduler implements NotificationScheduler {
   @override
   Future<void> initialize() async {
     tz_data.initializeTimeZones();
-    // The time zone database has no entry for "this phone", so build one from
-    // the phone's current offset. Reminders are rescheduled each time the app
-    // starts, which keeps this right if the offset ever changes.
-    final offset = DateTime.now().timeZoneOffset;
-    tz.setLocalLocation(tz.Location(
-      'device',
-      [tz.minTime],
-      [0],
-      [tz.TimeZone(offset, isDst: false, abbreviation: 'LOCAL')],
-    ));
+    // Android needs the zone's real name, so pick the one matching the phone's clock.
+    // Reminders are rescheduled each time the app starts, which keeps this right
+    // if the phone moves to another time zone.
+    tz.setLocalLocation(deviceTimeZone());
     await _plugin.initialize(
       settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
     );
