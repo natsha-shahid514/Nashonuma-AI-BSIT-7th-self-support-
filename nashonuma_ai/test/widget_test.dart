@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nashonuma_ai/app/app.dart';
-import 'package:nashonuma_ai/screens/home/home_screen.dart';
 import 'package:nashonuma_ai/screens/onboarding/onboarding_content.dart';
+import 'package:nashonuma_ai/screens/children/children_screen.dart';
+import 'package:nashonuma_ai/screens/dashboard/dashboard_screen.dart';
 import 'package:nashonuma_ai/screens/onboarding/onboarding_screen.dart';
+import 'package:nashonuma_ai/screens/reports/reports_screen.dart';
+import 'package:nashonuma_ai/screens/settings/settings_screen.dart';
+import 'package:nashonuma_ai/screens/shell/main_shell.dart';
 import 'package:nashonuma_ai/screens/splash/splash_screen.dart';
 import 'package:nashonuma_ai/services/preferences_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,7 +37,7 @@ void main() {
     final prefs = await _prefs({'onboarding_complete_v1': true});
     await tester.pumpWidget(NashonumaApp(preferences: prefs));
     await _passSplash(tester);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
   });
 
   testWidgets('onboarding: Next advances, Get started needs acknowledgement', (tester) async {
@@ -58,7 +62,7 @@ void main() {
 
     await tester.tap(getStarted);
     await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
     expect(prefs.onboardingComplete, isTrue);
   });
 
@@ -75,17 +79,106 @@ void main() {
     expect(find.text(onboardingSlides[onboardingSlides.length - 2].title), findsOneWidget);
   });
 
-  testWidgets('home: "View introduction again" resets onboarding', (tester) async {
+  Future<PreferencesService> openShell(WidgetTester tester) async {
     final prefs = await _prefs({'onboarding_complete_v1': true});
     await tester.pumpWidget(NashonumaApp(preferences: prefs));
     await _passSplash(tester);
+    return prefs;
+  }
 
-    final replay = find.text('View introduction again');
-    await tester.scrollUntilVisible(replay, 200);
-    await tester.tap(replay);
+  /// Scrolls [finder] to the middle of its list so the bottom bar can't cover it.
+  Future<void> centre(WidgetTester tester, Finder finder) async {
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await tester.pumpAndSettle();
+  }
+
+  Finder navTab(String label) =>
+      find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+  testWidgets('dashboard shows greeting, zero counts and getting started', (tester) async {
+    await openShell(tester);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(find.text('Getting started'), findsOneWidget);
+    expect(find.bySemanticsLabel('Children: 0'), findsOneWidget);
+    expect(find.bySemanticsLabel('Follow-ups due: 0'), findsOneWidget);
+  });
+
+  test('greeting follows the time of day', () {
+    expect(greetingFor(DateTime(2026, 1, 1, 8)), 'Good morning');
+    expect(greetingFor(DateTime(2026, 1, 1, 13)), 'Good afternoon');
+    expect(greetingFor(DateTime(2026, 1, 1, 20)), 'Good evening');
+  });
+
+  testWidgets('bottom bar switches between all four tabs', (tester) async {
+    await openShell(tester);
+    final checks = <String, Type>{
+      'Children': ChildrenScreen,
+      'Reports': ReportsScreen,
+      'Settings': SettingsScreen,
+      'Home': DashboardScreen,
+    };
+    for (final MapEntry(key: label, value: type) in checks.entries) {
+      await tester.tap(navTab(label));
+      await tester.pumpAndSettle();
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, AppTab.values.firstWhere((t) => t.label == label).index);
+      expect(find.byType(type), findsOneWidget);
+    }
+  });
+
+  testWidgets('quick action "Reports" opens the Reports tab', (tester) async {
+    await openShell(tester);
+    final action = find.descendant(of: find.byType(DashboardScreen), matching: find.text('Reports'));
+    await tester.scrollUntilVisible(action, 200,
+        scrollable: find.descendant(of: find.byType(DashboardScreen), matching: find.byType(Scrollable)));
+    await centre(tester, action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        AppTab.reports.index);
+  });
+
+  testWidgets('features from later phases show a "coming in Phase N" message', (tester) async {
+    await openShell(tester);
+    await centre(tester, find.text('Register first child'));
+    await tester.tap(find.text('Register first child'));
+    await tester.pump();
+    expect(find.text('Child registration is added in Phase 3.'), findsOneWidget);
+  });
+
+  testWidgets('back button on another tab returns to Home first', (tester) async {
+    await openShell(tester);
+    await tester.tap(navTab('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        AppTab.dashboard.index);
+  });
+
+  testWidgets('settings: "View introduction again" resets onboarding', (tester) async {
+    final prefs = await openShell(tester);
+    await tester.tap(navTab('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('View introduction again'));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(prefs.onboardingComplete, isFalse);
+  });
+
+  testWidgets('settings: privacy dialog opens and closes', (tester) async {
+    await openShell(tester);
+    await tester.tap(navTab('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy & data'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('small phone (360x640): no layout overflow on any screen', (tester) async {
@@ -105,7 +198,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
+    for (final label in ['Children', 'Reports', 'Settings', 'Home']) {
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
     // Any RenderFlex overflow would have failed the test with an exception.
   });
 }

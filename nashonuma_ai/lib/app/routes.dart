@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../screens/home/home_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/shell/main_shell.dart';
 import '../screens/splash/splash_screen.dart';
 
 /// Named routes for the whole app.
@@ -14,8 +14,8 @@ abstract final class AppRoutes {
     final Widget page = switch (settings.name) {
       splash => const SplashScreen(),
       onboarding => const OnboardingScreen(),
-      home => const HomeScreen(),
-      _ => const HomeScreen(),
+      home => const MainShell(),
+      _ => const MainShell(),
     };
     return _FadeSlideRoute(page: page, settings: settings);
   }

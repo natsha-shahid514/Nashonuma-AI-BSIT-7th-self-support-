@@ -1,0 +1,309 @@
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/app_colors.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_typography.dart';
+import '../../utils/app_strings.dart';
+import '../../utils/coming_soon.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_card.dart';
+import '../../widgets/brand_mark.dart';
+import '../../widgets/disclaimer_banner.dart';
+import '../../widgets/section_header.dart';
+import '../shell/main_shell.dart';
+import 'dashboard_summary.dart';
+
+/// Home tab: greeting, summary counts, quick actions and recent activity.
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({
+    super.key,
+    required this.onOpenTab,
+    this.summary = DashboardSummary.empty,
+    this.now,
+  });
+
+  /// Switches the bottom-bar tab (e.g. a quick action that opens Reports).
+  final ValueChanged<AppTab> onOpenTab;
+  final DashboardSummary summary;
+
+  /// Fixed time for tests; defaults to the current time.
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: _Header(now: now ?? DateTime.now(), summary: summary)),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xxl),
+          sliver: SliverList.list(
+            children: [
+              if (!summary.hasChildren) ...[
+                const _GettingStartedCard(),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+              const SectionHeader(title: 'Quick actions'),
+              _QuickActions(onOpenTab: onOpenTab),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionHeader(title: 'Recent activity'),
+              const _RecentActivityEmpty(),
+              const SizedBox(height: AppSpacing.xl),
+              const DisclaimerBanner(compact: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String greetingFor(DateTime time) => switch (time.hour) {
+      < 12 => 'Good morning',
+      < 17 => 'Good afternoon',
+      _ => 'Good evening',
+    };
+
+class _Header extends StatelessWidget {
+  const _Header({required this.now, required this.summary});
+
+  final DateTime now;
+  final DashboardSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final onDarkMuted = AppColors.textOnDark.withValues(alpha: 0.85);
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColors.splashGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const BrandMark(size: 40, onDark: true),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(AppStrings.appName,
+                        style: text.titleMedium?.copyWith(color: AppColors.textOnDark)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Text(greetingFor(now),
+                  style: text.headlineSmall?.copyWith(color: AppColors.textOnDark)),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(DateFormat('EEEE, d MMMM y').format(now),
+                  style: text.bodyMedium?.copyWith(color: onDarkMuted)),
+              Text(
+                'السلام علیکم',
+                textDirection: TextDirection.rtl,
+                style: AppTypography.urdu(text.bodyMedium).copyWith(color: onDarkMuted),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(child: _StatTile(value: summary.childrenCount, label: 'Children')),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: _StatTile(value: summary.measurementsCount, label: 'Measurements')),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: _StatTile(value: summary.followUpsDue, label: 'Follow-ups due')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.value, required this.label});
+
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.textOnDark.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.textOnDark.withValues(alpha: 0.18)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$value', style: text.headlineSmall?.copyWith(color: AppColors.textOnDark)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodySmall?.copyWith(color: AppColors.textOnDark.withValues(alpha: 0.85)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GettingStartedCard extends StatelessWidget {
+  const _GettingStartedCard();
+
+  static const _steps = [
+    ('Register a child', 'Anonymised ID, date of birth and sex'),
+    ('Record measurements', 'Height or length, weight and MUAC'),
+    ('Review the screening', 'WHO z-scores with AI support'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Getting started', style: text.titleMedium),
+          const SizedBox(height: AppSpacing.xxs),
+          Text('Three steps to your first growth screening.', style: text.bodySmall),
+          const SizedBox(height: AppSpacing.lg),
+          for (final (i, (title, subtitle)) in _steps.indexed) ...[
+            Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: text.labelMedium?.copyWith(color: AppColors.primary)),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.titleSmall),
+                      Text(subtitle, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          AppButton(
+            label: 'Register first child',
+            icon: Icons.person_add_alt_1_rounded,
+            onPressed: () => showComingSoon(context, 'Child registration', 3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.onOpenTab});
+
+  final ValueChanged<AppTab> onOpenTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = [
+      _QuickAction(Icons.person_add_alt_1_rounded, 'Register child', AppColors.primary,
+          () => showComingSoon(context, 'Child registration', 3)),
+      _QuickAction(Icons.straighten_rounded, 'New measurement', AppColors.secondary,
+          () => showComingSoon(context, 'Measurement entry', 4)),
+      _QuickAction(Icons.show_chart_rounded, 'Growth charts', AppColors.info,
+          () => showComingSoon(context, 'Growth charts', 8)),
+      _QuickAction(Icons.description_rounded, 'Reports', AppColors.success,
+          () => onOpenTab(AppTab.reports)),
+    ];
+    return Column(
+      children: [
+        for (var row = 0; row < actions.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(child: actions[row]),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: actions[row + 1]),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction(this.icon, this.label, this.color, this.onTap);
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentActivityEmpty extends StatelessWidget {
+  const _RecentActivityEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      child: Row(
+        children: [
+          const Icon(Icons.history_rounded, color: AppColors.textMuted),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text('No activity yet. New registrations and screenings will appear here.',
+                style: text.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+}
