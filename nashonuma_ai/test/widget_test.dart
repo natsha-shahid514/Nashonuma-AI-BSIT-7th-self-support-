@@ -144,7 +144,7 @@ void main() {
         AppTab.reports.index);
   });
 
-  testWidgets('features from later phases show a "coming in Phase N" message', (tester) async {
+  testWidgets('quick action "Growth charts" asks to register a child first when there are none', (tester) async {
     await openShell(tester);
     final action = find.text('Growth charts');
     await tester.scrollUntilVisible(action, 200,
@@ -152,7 +152,7 @@ void main() {
     await centre(tester, action);
     await tester.tap(action);
     await tester.pump();
-    expect(find.text('Growth charts is added in Phase 8.'), findsOneWidget);
+    expect(find.text('Register a child first.'), findsOneWidget);
   });
 
   testWidgets('back button on another tab returns to Home first', (tester) async {

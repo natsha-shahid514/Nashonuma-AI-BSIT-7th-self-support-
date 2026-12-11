@@ -8,7 +8,6 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../../utils/app_strings.dart';
-import '../../utils/coming_soon.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/brand_mark.dart';
@@ -267,7 +266,7 @@ class _QuickActions extends StatelessWidget {
       _QuickAction(Icons.straighten_rounded, 'New measurement', AppColors.secondary,
           () => startMeasurementForChild(context)),
       _QuickAction(Icons.show_chart_rounded, 'Growth charts', AppColors.info,
-          () => showComingSoon(context, 'Growth charts', 8)),
+          () => startGrowthChartsForChild(context)),
       _QuickAction(Icons.description_rounded, 'Reports', AppColors.success,
           () => onOpenTab(AppTab.reports)),
     ];

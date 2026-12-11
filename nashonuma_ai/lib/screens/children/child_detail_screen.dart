@@ -178,6 +178,15 @@ class _MeasurementsSection extends StatelessWidget {
               icon: Icons.add_rounded,
               onPressed: () => _open(context),
             ),
+            if (n > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: 'Growth charts',
+                icon: Icons.show_chart_rounded,
+                variant: AppButtonVariant.outline,
+                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.growthCharts, arguments: child.id),
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             if (snapshot.hasError)
               Text('Measurements could not be loaded.', style: text.bodyMedium?.copyWith(color: AppColors.danger))
