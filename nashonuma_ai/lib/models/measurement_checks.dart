@@ -1,3 +1,4 @@
+import '../l10n/translate.dart' show Translator, englishText;
 import '../utils/age.dart';
 import 'child.dart';
 import 'measurement.dart';
@@ -23,22 +24,31 @@ double? parseMeasure(String text) {
 }
 
 /// Checks one numeric field. Blank is allowed (fields are optional individually).
-String? validateMeasureField(String text, {required double min, required double max, required String unit}) {
+String? validateMeasureField(
+  String text, {
+  required double min,
+  required double max,
+  required String unit,
+  Translator tr = englishText,
+}) {
   if (text.trim().isEmpty) return null;
   final v = parseMeasure(text);
-  if (v == null) return 'Enter a number';
-  if (v < min || v > max) return 'Must be between ${formatMeasure(min)} and ${formatMeasure(max)} $unit';
+  if (v == null) return tr('Enter a number');
+  if (v < min || v > max) {
+    return tr('Must be between {min} and {max} {unit}',
+        {'min': formatMeasure(min), 'max': formatMeasure(max), 'unit': unit});
+  }
   return null;
 }
 
 /// Checks the visit date against the child's birth date and today.
-String? validateMeasuredOn(DateTime? date, Child child, DateTime today) {
-  if (date == null) return 'Enter the measurement date';
+String? validateMeasuredOn(DateTime? date, Child child, DateTime today, {Translator tr = englishText}) {
+  if (date == null) return tr('Enter the measurement date');
   final d = dateOnly(date);
-  if (d.isAfter(dateOnly(today))) return 'Date cannot be in the future';
-  if (d.isBefore(child.dateOfBirth)) return 'Date is before the child\'s date of birth';
+  if (d.isAfter(dateOnly(today))) return tr('Date cannot be in the future');
+  if (d.isBefore(child.dateOfBirth)) return tr('Date is before the child\'s date of birth');
   if (Age.between(child.dateOfBirth, d).years >= Age.maxYears) {
-    return 'The child was over ${Age.maxYears} years on this date';
+    return tr('The child was over {years} years on this date', {'years': Age.maxYears});
   }
   return null;
 }
@@ -46,34 +56,41 @@ String? validateMeasuredOn(DateTime? date, Child child, DateTime today) {
 /// Things worth double-checking before saving [m].
 ///
 /// [previous] is the child's most recent earlier measurement, if any.
-List<String> measurementWarnings(Measurement m, Child child, Measurement? previous) {
+List<String> measurementWarnings(
+  Measurement m,
+  Child child,
+  Measurement? previous, {
+  Translator tr = englishText,
+}) {
   final warnings = <String>[];
   final ageMonths = Age.between(child.dateOfBirth, m.measuredOn).totalMonths;
 
   final method = m.heightMethod;
   if (m.heightCm != null && method != null && method != HeightMethod.recommendedFor(ageMonths)) {
     warnings.add(ageMonths < 24
-        ? 'WHO recommends measuring length lying down for children under 2 years.'
-        : 'WHO recommends measuring standing height from 2 years of age.');
+        ? tr('WHO recommends measuring length lying down for children under 2 years.')
+        : tr('WHO recommends measuring standing height from 2 years of age.'));
   }
 
   if (m.muacCm != null &&
       (ageMonths < MeasurementLimits.muacMinMonths || ageMonths > MeasurementLimits.muacMaxMonths)) {
-    warnings.add('MUAC screening cut-offs apply to children aged 6–59 months; '
-        'this child was $ageMonths months old.');
+    warnings.add(tr('MUAC screening cut-offs apply to children aged 6–59 months; this child was {months} months old.',
+        {'months': ageMonths}));
   }
 
   if (previous != null) {
     final ph = previous.heightCm, h = m.heightCm;
     // Allow for the 0.7 cm difference between lying and standing measurements.
     if (ph != null && h != null && h < ph - 1.5) {
-      warnings.add('Height is ${formatMeasure(ph - h)} cm less than at the previous visit '
-          '(${formatMeasure(ph)} cm). Children do not get shorter; please re-measure.');
+      warnings.add(tr(
+          'Height is {diff} cm less than at the previous visit ({previous} cm). Children do not get shorter; please re-measure.',
+          {'diff': formatMeasure(ph - h), 'previous': formatMeasure(ph)}));
     }
     final pw = previous.weightKg, w = m.weightKg;
     if (pw != null && w != null && (w - pw).abs() > pw * 0.2) {
-      warnings.add('Weight changed by more than 20% since the previous visit '
-          '(${formatMeasure(pw, decimals: 2)} kg). Please check the scale reading.');
+      warnings.add(tr(
+          'Weight changed by more than 20% since the previous visit ({previous} kg). Please check the scale reading.',
+          {'previous': formatMeasure(pw, decimals: 2)}));
     }
   }
   return warnings;

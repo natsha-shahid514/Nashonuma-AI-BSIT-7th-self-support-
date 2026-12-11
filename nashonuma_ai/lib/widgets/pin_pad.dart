@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../l10n/translate.dart';
 
 /// PIN entry: a row of dots and an on-screen number pad.
 ///
@@ -65,7 +66,7 @@ class _PinPadState extends State<PinPad> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: '${_pin.length} of ${widget.length} digits entered',
+          label: context.tr('{entered} of {total} digits entered', {'entered': _pin.length, 'total': widget.length}),
           excludeSemantics: true,
           child: SizedBox(
             height: 24,
@@ -113,7 +114,7 @@ class _PinPadState extends State<PinPad> {
                       '<' => SizedBox.square(
                         dimension: _Key.size,
                         child: IconButton(
-                          tooltip: 'Delete digit',
+                          tooltip: context.tr('Delete digit'),
                           onPressed: _active ? _backspace : null,
                           icon: const Icon(Icons.backspace_outlined),
                         ),

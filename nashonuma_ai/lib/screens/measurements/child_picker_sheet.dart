@@ -6,13 +6,14 @@ import '../../models/child.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/child_tile.dart';
 import 'measurement_form_screen.dart';
+import '../../l10n/translate.dart';
 
 /// Asks which child to measure, then opens the measurement form for them.
 ///
 /// Shows a message instead when no children are registered yet.
 Future<void> startMeasurementForChild(BuildContext context) async {
   final navigator = Navigator.of(context);
-  final chosen = await chooseChild(context, title: 'Which child are you measuring?');
+  final chosen = await chooseChild(context, title: context.tr('Which child are you measuring?'));
   if (chosen != null) {
     navigator.pushNamed(AppRoutes.measurementForm, arguments: MeasurementFormArgs(child: chosen));
   }
@@ -21,7 +22,7 @@ Future<void> startMeasurementForChild(BuildContext context) async {
 /// Asks which child to show growth charts for, then opens them.
 Future<void> startGrowthChartsForChild(BuildContext context) async {
   final navigator = Navigator.of(context);
-  final chosen = await chooseChild(context, title: 'Whose growth chart?');
+  final chosen = await chooseChild(context, title: context.tr('Whose growth chart?'));
   if (chosen != null) navigator.pushNamed(AppRoutes.growthCharts, arguments: chosen.id);
 }
 
@@ -40,11 +41,11 @@ Future<Child?> chooseChild(BuildContext context, {required String title}) async 
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Register a child first.'),
+          content: Text(context.tr('Register a child first.')),
           // With an action, snackbars stay until dismissed by default; let this one time out.
           persist: false,
           action: SnackBarAction(
-            label: 'Register',
+            label: context.tr('Register'),
             onPressed: () => navigator.pushNamed(AppRoutes.childForm),
           ),
         ),
@@ -95,8 +96,8 @@ class _ChildPickerState extends State<_ChildPicker> {
                   const SizedBox(height: AppSpacing.md),
                   TextField(
                     onChanged: (v) => setState(() => _query = v.trim()),
-                    decoration: const InputDecoration(
-                      hintText: 'Search by ID or notes',
+                    decoration: InputDecoration(
+                      hintText: context.tr('Search by ID or notes'),
                       prefixIcon: Icon(Icons.search_rounded),
                     ),
                   ),
@@ -105,7 +106,7 @@ class _ChildPickerState extends State<_ChildPicker> {
             ),
             Expanded(
               child: shown.isEmpty
-                  ? Center(child: Text('No matches', style: Theme.of(context).textTheme.bodyMedium))
+                  ? Center(child: Text(context.tr('No matches'), style: Theme.of(context).textTheme.bodyMedium))
                   : ListView.separated(
                       controller: controller,
                       padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),

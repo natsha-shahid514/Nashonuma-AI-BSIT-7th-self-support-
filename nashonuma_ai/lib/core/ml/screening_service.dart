@@ -50,8 +50,9 @@ enum ScreeningVariant {
 
 /// Why screening could not be run for a visit.
 enum ScreeningUnavailable {
-  tooYoung('AI screening is available from 24 months of age.'),
-  tooOld('AI screening covers children and adolescents under 19 years.'),
+  tooYoung('AI screening starts at 24 months of age because the models were trained on children from 2 years. '
+      'For this age, the WHO result above is the screening result.'),
+  tooOld('AI screening covers ages 2 to under 19 years.'),
   oedema('AI screening is not used when oedema is present.'),
   implausible('AI screening is not used while a measurement looks implausible. Please re-check it.'),
   missingInputs('AI screening needs height together with weight or MUAC.');

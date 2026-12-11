@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/translate.dart';
 import '../theme/app_typography.dart';
 
 /// An English line with its simple Urdu translation underneath.
@@ -25,6 +26,10 @@ class BilingualText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? Theme.of(context).textTheme.bodyMedium;
+    // In Urdu mode the Urdu line is the text itself, so there is nothing to put beside it.
+    if (context.isUrdu) {
+      return Text(urdu, style: urduStyle ?? style, textAlign: textAlign);
+    }
     final crossAxis = switch (textAlign) {
       TextAlign.center => CrossAxisAlignment.center,
       TextAlign.end || TextAlign.right => CrossAxisAlignment.end,

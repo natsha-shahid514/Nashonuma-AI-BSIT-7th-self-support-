@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
 import 'support/test_lock.dart';
+import 'support/reminder_test_data.dart';
 import 'support/screening_test_data.dart';
 import 'support/who_test_data.dart';
 
@@ -57,7 +58,7 @@ Future<_Env> _openAssessment(
     children: children,
     measurements: measurements,
     lock: await testLock(),
-    who: testWho, screening: testScreening,
+    who: testWho, screening: testScreening, reminders: await testReminders(),
   ));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();
@@ -198,7 +199,8 @@ void main() {
       await _openAssessment(tester, dob: _yearsAgo(1), weight: 9.6, height: 75.7);
       await _openFirstVisit(tester);
       await tester.scrollUntilVisible(find.text('AI screening support'), 300, scrollable: _detailScrollable);
-      expect(find.textContaining('available from 24 months'), findsOneWidget);
+      expect(find.textContaining('starts at 24 months'), findsOneWidget);
+      expect(find.textContaining('WHO result above is the screening result'), findsOneWidget);
       expect(find.text('Pattern suggests'), findsNothing);
     });
 
@@ -286,7 +288,7 @@ void main() {
       children: InMemoryChildRepository(),
       measurements: InMemoryMeasurementRepository(),
       lock: await testLock(),
-      who: testWho, screening: testScreening,
+      who: testWho, screening: testScreening, reminders: await testReminders(),
     ));
     await tester.pump(SplashScreen.displayDuration);
     await tester.pumpAndSettle();

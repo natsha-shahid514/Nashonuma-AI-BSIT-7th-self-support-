@@ -7,6 +7,7 @@ import '../screens/growth/growth_charts_screen.dart';
 import '../screens/measurements/measurement_detail_screen.dart';
 import '../screens/measurements/measurement_form_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
+import '../screens/settings/reminders_screen.dart';
 import '../screens/shell/main_shell.dart';
 import '../screens/splash/splash_screen.dart';
 
@@ -31,6 +32,8 @@ abstract final class AppRoutes {
   /// Argument: the child's database id (int).
   static const growthCharts = '/children/growth';
 
+  static const reminders = '/settings/reminders';
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
       splash => const SplashScreen(),
@@ -41,6 +44,7 @@ abstract final class AppRoutes {
       measurementForm => MeasurementFormScreen(args: settings.arguments! as MeasurementFormArgs),
       measurementDetail => MeasurementDetailScreen(args: settings.arguments! as MeasurementDetailArgs),
       growthCharts => GrowthChartsScreen(childId: settings.arguments! as int),
+      reminders => const RemindersScreen(),
       _ => const MainShell(),
     };
     return _FadeSlideRoute(page: page, settings: settings);

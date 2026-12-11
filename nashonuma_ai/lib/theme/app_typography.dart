@@ -59,4 +59,26 @@ abstract final class AppTypography {
         height: 1.8,
         letterSpacing: 0,
       );
+
+  /// [textTheme] adjusted for Urdu: Naskh script needs more line height and no
+  /// letter spacing (spacing breaks the joins between letters).
+  static TextTheme urduTextTheme() {
+    TextStyle? fit(TextStyle? s) =>
+        s?.copyWith(fontSize: (s.fontSize ?? 14) + 1, height: 1.75, letterSpacing: 0);
+    const t = textTheme;
+    return TextTheme(
+      displaySmall: fit(t.displaySmall),
+      headlineMedium: fit(t.headlineMedium),
+      headlineSmall: fit(t.headlineSmall),
+      titleLarge: fit(t.titleLarge),
+      titleMedium: fit(t.titleMedium),
+      titleSmall: fit(t.titleSmall),
+      bodyLarge: fit(t.bodyLarge),
+      bodyMedium: fit(t.bodyMedium),
+      bodySmall: fit(t.bodySmall),
+      labelLarge: fit(t.labelLarge),
+      labelMedium: fit(t.labelMedium),
+      labelSmall: fit(t.labelSmall),
+    );
+  }
 }

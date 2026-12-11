@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
+import 'support/reminder_test_data.dart';
 import 'support/screening_test_data.dart';
 import 'support/test_lock.dart';
 import 'support/who_test_data.dart';
@@ -49,7 +50,7 @@ Future<InMemoryMeasurementRepository> _openApp(
     measurements: measurements,
     lock: await testLock(),
     who: testWho,
-    screening: testScreening,
+    screening: testScreening, reminders: await testReminders(),
   ));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();

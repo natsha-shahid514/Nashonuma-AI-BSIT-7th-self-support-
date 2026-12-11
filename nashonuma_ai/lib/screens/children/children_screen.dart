@@ -7,6 +7,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/child_tile.dart';
 import '../../widgets/live_query.dart';
 import '../../widgets/state_views.dart';
+import '../../l10n/translate.dart';
 
 /// Children tab: searchable list of registered children, newest first.
 class ChildrenScreen extends StatefulWidget {
@@ -32,11 +33,11 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).children;
     return Scaffold(
-      appBar: AppBar(title: const Text('Children')),
+      appBar: AppBar(title: Text(context.tr('Children'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _register,
         icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Register'),
+        label: Text(context.tr('Register')),
       ),
       body: LiveQuery<List<Child>>(
         listenables: [repo],
@@ -44,16 +45,16 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
         load: () => repo.list(query: _query),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const ErrorView(message: 'The children list could not be loaded.');
+            return ErrorView(message: context.tr('The children list could not be loaded.'));
           }
           if (!snapshot.hasData) return const LoadingView();
           final children = snapshot.data!;
           if (children.isEmpty && _query.isEmpty) {
             return EmptyStateView(
               icon: Icons.people_outline_rounded,
-              title: 'No children registered yet',
-              message: 'Registered children appear here with their age and growth status.',
-              actionLabel: 'Register a child',
+              title: context.tr('No children registered yet'),
+              message: context.tr('Registered children appear here with their age and growth status.'),
+              actionLabel: context.tr('Register a child'),
               onAction: _register,
             );
           }
@@ -66,12 +67,12 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                   onChanged: (v) => setState(() => _query = v.trim()),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search by ID or notes',
+                    hintText: context.tr('Search by ID or notes'),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: context.tr('Clear search'),
                             icon: const Icon(Icons.close_rounded),
                             onPressed: () => setState(() {
                               _search.clear();
@@ -85,8 +86,8 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                 child: children.isEmpty
                     ? EmptyStateView(
                         icon: Icons.search_off_rounded,
-                        title: 'No matches',
-                        message: 'No child ID or note contains "$_query".',
+                        title: context.tr('No matches'),
+                        message: context.tr('No child ID or note contains "{_query}".', {'_query': _query}),
                       )
                     : ListView.separated(
                         // Bottom padding keeps the last card clear of the button.
@@ -97,7 +98,9 @@ class _ChildrenScreenState extends State<ChildrenScreen> {
                           if (i == 0) {
                             final n = children.length;
                             return Text(
-                              _query.isEmpty ? '$n ${n == 1 ? 'child' : 'children'}' : '$n found',
+                              _query.isEmpty
+                                  ? context.tr(n == 1 ? '{n} child' : '{n} children', {'n': n})
+                                  : context.tr('{n} found', {'n': n}),
                               style: Theme.of(context).textTheme.bodySmall,
                             );
                           }

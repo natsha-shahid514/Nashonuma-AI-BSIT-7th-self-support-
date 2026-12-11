@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -7,7 +6,6 @@ import '../../models/child.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import '../../utils/app_strings.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/brand_mark.dart';
@@ -18,6 +16,8 @@ import '../../widgets/section_header.dart';
 import '../measurements/child_picker_sheet.dart';
 import '../shell/main_shell.dart';
 import 'dashboard_summary.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Home tab: greeting, summary counts, quick actions and recent registrations.
 class DashboardScreen extends StatelessWidget {
@@ -35,14 +35,15 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).children;
     final measurements = AppScope.of(context).measurements;
+    final reminders = AppScope.of(context).reminders;
     return LiveQuery<(DashboardSummary, List<Child>)>(
       // Deleting a child also deletes their measurements, so listen to both.
-      listenables: [repo, measurements],
+      listenables: [repo, measurements, reminders],
       load: () async {
         final count = await repo.count();
         final measurementsCount = await measurements.count();
         final recent = await repo.list(limit: recentLimit);
-        return (DashboardSummary(childrenCount: count, measurementsCount: measurementsCount, followUpsDue: 0), recent);
+        return (DashboardSummary(childrenCount: count, measurementsCount: measurementsCount, followUpsDue: reminders.followUpsDue()), recent);
       },
       builder: (context, snapshot) {
         final (summary, recent) = snapshot.data ?? (DashboardSummary.empty, const <Child>[]);
@@ -58,16 +59,16 @@ class DashboardScreen extends StatelessWidget {
                     const _GettingStartedCard(),
                     const SizedBox(height: AppSpacing.xl),
                   ],
-                  const SectionHeader(title: 'Quick actions'),
+                  SectionHeader(title: context.tr('Quick actions')),
                   _QuickActions(onOpenTab: onOpenTab),
                   const SizedBox(height: AppSpacing.xl),
                   SectionHeader(
-                    title: 'Recently registered',
+                    title: context.tr('Recently registered'),
                     trailing: recent.isEmpty
                         ? null
                         : TextButton(
                             onPressed: () => onOpenTab(AppTab.children),
-                            child: const Text('See all'),
+                            child: Text(context.tr('See all')),
                           ),
                   ),
                   if (recent.isEmpty)
@@ -127,30 +128,31 @@ class _Header extends StatelessWidget {
                   const BrandMark(size: 40, onDark: true),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(AppStrings.appName,
+                    child: Text(appNameText(context),
                         style: text.titleMedium?.copyWith(color: AppColors.textOnDark)),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(greetingFor(now),
+              Text(context.tr(greetingFor(now)),
                   style: text.headlineSmall?.copyWith(color: AppColors.textOnDark)),
               const SizedBox(height: AppSpacing.xxs),
-              Text(DateFormat('EEEE, d MMMM y').format(now),
+              Text(formatDate(context, now, 'EEEE, d MMMM y'),
                   style: text.bodyMedium?.copyWith(color: onDarkMuted)),
-              Text(
-                'السلام علیکم',
-                textDirection: TextDirection.rtl,
-                style: AppTypography.urdu(text.bodyMedium).copyWith(color: onDarkMuted),
-              ),
+              if (!context.isUrdu)
+                Text(
+                  'السلام علیکم',
+                  textDirection: TextDirection.rtl,
+                  style: AppTypography.urdu(text.bodyMedium).copyWith(color: onDarkMuted),
+                ),
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
-                  Expanded(child: _StatTile(value: summary.childrenCount, label: 'Children')),
+                  Expanded(child: _StatTile(value: summary.childrenCount, label: context.tr('Children'))),
                   const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: _StatTile(value: summary.measurementsCount, label: 'Measurements')),
+                  Expanded(child: _StatTile(value: summary.measurementsCount, label: context.tr('Measurements'))),
                   const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: _StatTile(value: summary.followUpsDue, label: 'Follow-ups due')),
+                  Expanded(child: _StatTile(value: summary.followUpsDue, label: context.tr('Follow-ups due'))),
                 ],
               ),
             ],
@@ -213,9 +215,9 @@ class _GettingStartedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Getting started', style: text.titleMedium),
+          Text(context.tr('Getting started'), style: text.titleMedium),
           const SizedBox(height: AppSpacing.xxs),
-          Text('Three steps to your first growth screening.', style: text.bodySmall),
+          Text(context.tr('Three steps to your first growth screening.'), style: text.bodySmall),
           const SizedBox(height: AppSpacing.lg),
           for (final (i, (title, subtitle)) in _steps.indexed) ...[
             Row(
@@ -232,8 +234,8 @@ class _GettingStartedCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: text.titleSmall),
-                      Text(subtitle, style: text.bodySmall),
+                      Text(context.tr(title), style: text.titleSmall),
+                      Text(context.tr(subtitle), style: text.bodySmall),
                     ],
                   ),
                 ),
@@ -243,7 +245,7 @@ class _GettingStartedCard extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.xs),
           AppButton(
-            label: 'Register first child',
+            label: context.tr('Register first child'),
             icon: Icons.person_add_alt_1_rounded,
             onPressed: () => _openRegistration(context),
           ),
@@ -261,13 +263,13 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      _QuickAction(Icons.person_add_alt_1_rounded, 'Register child', AppColors.primary,
+      _QuickAction(Icons.person_add_alt_1_rounded, context.tr('Register child'), AppColors.primary,
           () => _openRegistration(context)),
-      _QuickAction(Icons.straighten_rounded, 'New measurement', AppColors.secondary,
+      _QuickAction(Icons.straighten_rounded, context.tr('New measurement'), AppColors.secondary,
           () => startMeasurementForChild(context)),
-      _QuickAction(Icons.show_chart_rounded, 'Growth charts', AppColors.info,
+      _QuickAction(Icons.show_chart_rounded, context.tr('Growth charts'), AppColors.info,
           () => startGrowthChartsForChild(context)),
-      _QuickAction(Icons.description_rounded, 'Reports', AppColors.success,
+      _QuickAction(Icons.description_rounded, context.tr('Reports'), AppColors.success,
           () => onOpenTab(AppTab.reports)),
     ];
     return Column(
@@ -335,7 +337,7 @@ class _RecentActivityEmpty extends StatelessWidget {
           const Icon(Icons.history_rounded, color: AppColors.textMuted),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text('No children registered yet. New registrations will appear here.',
+            child: Text(context.tr('No children registered yet. New registrations will appear here.'),
                 style: text.bodyMedium),
           ),
         ],

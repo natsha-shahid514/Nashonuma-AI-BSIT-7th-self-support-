@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/translate.dart';
 import '../../services/app_lock_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/pin_pad.dart';
+import 'lock_screen.dart' show formatPause;
 
 enum PinSetupMode {
   /// Turn the lock on with a new PIN.
@@ -41,15 +43,15 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
   AppLockService get _lock => AppScope.of(context).lock;
 
   String get _title => switch (widget.mode) {
-    PinSetupMode.create => 'Set up app lock',
-    PinSetupMode.change => 'Change PIN',
-    PinSetupMode.disable => 'Turn off app lock',
+    PinSetupMode.create => context.tr('Set up app lock'),
+    PinSetupMode.change => context.tr('Change PIN'),
+    PinSetupMode.disable => context.tr('Turn off app lock'),
   };
 
   String get _prompt => switch (_step) {
-    _Step.current => 'Enter your current PIN',
-    _Step.enterNew => 'Choose a ${AppLockService.pinLength}-digit PIN',
-    _Step.confirmNew => 'Enter the same PIN again',
+    _Step.current => context.tr('Enter your current PIN'),
+    _Step.enterNew => context.tr('Choose a {n}-digit PIN', {'n': AppLockService.pinLength}),
+    _Step.confirmNew => context.tr('Enter the same PIN again'),
   };
 
   Future<void> _onPin(String pin) async {
@@ -71,15 +73,20 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           case PinRejected(:final attemptsBeforePause):
             setState(
               () => _error = attemptsBeforePause == 0
-                  ? 'Too many wrong attempts. Try again in ${_lock.pauseRemaining?.inSeconds ?? 30} s.'
-                  : 'Wrong PIN. $attemptsBeforePause ${attemptsBeforePause == 1 ? 'try' : 'tries'} left.',
+                  ? context.tr('Too many wrong attempts. Try again in {time}.',
+                      {'time': formatPause(context, Duration(seconds: _lock.pauseRemaining?.inSeconds ?? 30))})
+                  : context.tr(
+                      attemptsBeforePause == 1 ? 'Wrong PIN. {n} try left.' : 'Wrong PIN. {n} tries left.',
+                      {'n': attemptsBeforePause},
+                    ),
             );
           case PinLockedOut(:final remaining):
-            setState(() => _error = 'Too many wrong attempts. Try again in ${remaining.inSeconds + 1} s.');
+            setState(() => _error = context.tr('Too many wrong attempts. Try again in {time}.',
+                {'time': formatPause(context, Duration(seconds: remaining.inSeconds + 1))}));
         }
       case _Step.enterNew:
         if (_isTooSimple(pin)) {
-          setState(() => _error = 'That PIN is too easy to guess. Avoid repeated or sequential digits.');
+          setState(() => _error = context.tr('That PIN is too easy to guess. Avoid repeated or sequential digits.'));
           return;
         }
         setState(() {
@@ -92,7 +99,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
           setState(() {
             _firstEntry = null;
             _step = _Step.enterNew;
-            _error = 'The PINs did not match. Please start again.';
+            _error = context.tr('The PINs did not match. Please start again.');
           });
           return;
         }
@@ -122,7 +129,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                   child: Text(
                     _error ??
                         (_step == _Step.enterNew && widget.mode == PinSetupMode.create
-                            ? 'You will need it every time you open the app.'
+                            ? context.tr('You will need it every time you open the app.')
                             : ''),
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(color: _error != null ? AppColors.danger : null),

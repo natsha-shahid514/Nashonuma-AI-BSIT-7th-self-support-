@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'app_button.dart';
+import '../l10n/translate.dart';
 
 /// Centered loading indicator with an optional message.
 class LoadingView extends StatelessWidget {
@@ -66,7 +67,7 @@ class _MessageView extends StatelessWidget {
               child: Icon(icon, size: 34, color: iconColor),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(title, style: text.titleLarge, textAlign: TextAlign.center),
+            Text(context.tr(title), style: text.titleLarge, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.sm),
             Text(message, style: text.bodyMedium, textAlign: TextAlign.center),
             if (actionLabel != null && onAction != null) ...[
@@ -100,7 +101,7 @@ class ErrorView extends StatelessWidget {
         iconBackground: AppColors.dangerLight,
         title: title,
         message: message,
-        actionLabel: 'Try again',
+        actionLabel: context.tr('Try again'),
         onAction: onRetry,
       );
 }

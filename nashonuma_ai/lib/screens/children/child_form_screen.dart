@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -10,6 +9,8 @@ import '../../theme/app_typography.dart';
 import '../../utils/age.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Registers a new child, or edits [existing].
 ///
@@ -60,9 +61,16 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     super.dispose();
   }
 
-  void _setDob(DateTime d) {
-    _dob = dateOnly(d);
-    _dobField.text = DateFormat('d MMMM y').format(_dob!);
+  void _setDob(DateTime d) => _dob = dateOnly(d);
+
+  /// Shows [_dob] in the field in the app's language. Needs the context, so it
+  /// runs from [didChangeDependencies] rather than [initState].
+  void _syncDobText() => _dobField.text = _dob == null ? '' : formatDate(context, _dob!, 'd MMMM y');
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncDobText();
   }
 
   Future<void> _pickDob() async {
@@ -71,17 +79,24 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
       initialDate: _dob ?? DateTime(_today.year - 2, _today.month, _today.day),
       firstDate: _earliestDob,
       lastDate: _today,
-      helpText: 'Date of birth',
+      helpText: context.tr('Date of birth'),
       initialEntryMode: DatePickerEntryMode.calendar,
     );
-    if (picked != null) setState(() => _setDob(picked));
+    if (picked != null) {
+      setState(() {
+        _setDob(picked);
+        _syncDobText();
+      });
+    }
   }
 
   String? _validateDob(String? _) {
     final d = _dob;
-    if (d == null) return 'Enter the date of birth';
-    if (d.isAfter(_today)) return 'Date of birth cannot be in the future';
-    if (d.isBefore(_earliestDob)) return 'Only children and adolescents up to ${Age.maxYears} years';
+    if (d == null) return context.tr('Enter the date of birth');
+    if (d.isAfter(_today)) return context.tr('Date of birth cannot be in the future');
+    if (d.isBefore(_earliestDob)) {
+      return context.tr('Only children and adolescents up to {years} years', {'years': Age.maxYears});
+    }
     return null;
   }
 
@@ -94,6 +109,10 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     final repo = AppScope.of(context).children;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final updatedMessage = context.tr('Profile updated');
+    final failedMessage = context.tr('Could not save. Please try again.');
+    // Filled in with the new ID once it exists; read now because context can't be used after an await.
+    final registeredTemplate = context.tr('Registered {code}');
     try {
       if (_isEdit) {
         await repo.update(
@@ -105,7 +124,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
           ),
         );
         navigator.pop();
-        messenger.showSnackBar(const SnackBar(content: Text('Profile updated')));
+        messenger.showSnackBar(SnackBar(content: Text(updatedMessage)));
       } else {
         final child = await repo.create(
           sex: _sex!,
@@ -114,12 +133,14 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
           notes: _notes.text,
         );
         navigator.pushReplacementNamed(AppRoutes.childDetail, arguments: child.id);
-        messenger.showSnackBar(SnackBar(content: Text('Registered ${child.code}')));
+        messenger.showSnackBar(SnackBar(
+          content: Text(registeredTemplate.replaceAll('{code}', child.code)),
+        ));
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(const SnackBar(content: Text('Could not save. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
     }
   }
 
@@ -128,7 +149,9 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     final text = Theme.of(context).textTheme;
     final age = _dob == null ? null : Age.between(_dob!, _today);
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit ${widget.existing!.code}' : 'Register a child')),
+      appBar: AppBar(title: Text(_isEdit
+            ? context.tr('Edit {code}', {'code': widget.existing!.code})
+            : context.tr('Register a child'))),
       body: Form(
         key: _formKey,
         // Not a lazy ListView: every field must stay built so Form.validate
@@ -139,14 +162,14 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!_isEdit) ...[const _PrivacyNote(), const SizedBox(height: AppSpacing.xl)],
-              Text('Sex', style: text.titleSmall),
+              Text(context.tr('Sex'), style: text.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<Sex>(
                   segments: [
                     for (final s in Sex.values)
-                      ButtonSegment(value: s, label: Text('${s.label} · ${s.urdu}')),
+                      ButtonSegment(value: s, label: Text(sexLabel(context, s))),
                   ],
                   selected: {?_sex},
                   emptySelectionAllowed: true,
@@ -157,18 +180,18 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
               if (_triedSave && _sex == null)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm, left: AppSpacing.md),
-                  child: Text('Choose boy or girl', style: text.bodySmall?.copyWith(color: AppColors.danger)),
+                  child: Text(context.tr('Choose boy or girl'), style: text.bodySmall?.copyWith(color: AppColors.danger)),
                 ),
               const SizedBox(height: AppSpacing.xl),
-              Text('Date of birth', style: text.titleSmall),
+              Text(context.tr('Date of birth'), style: text.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               TextFormField(
                 controller: _dobField,
                 readOnly: true,
                 onTap: _pickDob,
                 validator: _validateDob,
-                decoration: const InputDecoration(
-                  hintText: 'Choose a date',
+                decoration: InputDecoration(
+                  hintText: context.tr('Choose a date'),
                   prefixIcon: Icon(Icons.cake_outlined),
                   suffixIcon: Icon(Icons.calendar_month_rounded),
                 ),
@@ -176,18 +199,18 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
               if (age != null && !age.isNegative)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.sm, left: AppSpacing.md),
-                  child: Text('Age today: ${age.label}', style: text.bodySmall),
+                  child: Text(context.tr('Age today: {age}', {'age': ageLabel(context, age)}), style: text.bodySmall),
                 ),
               CheckboxListTile(
                 value: _dobEstimated,
                 onChanged: (v) => setState(() => _dobEstimated = v ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: Text('Date of birth is estimated', style: text.bodyMedium),
-                subtitle: Text('Tick if the exact date is not known.', style: text.bodySmall),
+                title: Text(context.tr('Date of birth is estimated'), style: text.bodyMedium),
+                subtitle: Text(context.tr('Tick if the exact date is not known.'), style: text.bodySmall),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text('Notes (optional)', style: text.titleSmall),
+              Text(context.tr('Notes (optional)'), style: text.titleSmall),
               const SizedBox(height: AppSpacing.sm),
               TextFormField(
                 controller: _notes,
@@ -195,13 +218,13 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                 maxLines: 3,
                 minLines: 2,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'E.g. school class or area. Do not enter names or phone numbers.',
+                decoration: InputDecoration(
+                  hintText: context.tr('E.g. school class or area. Do not enter names or phone numbers.'),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: _isEdit ? 'Save changes' : 'Register child',
+                label: _isEdit ? context.tr('Save changes') : context.tr('Register child'),
                 icon: Icons.check_rounded,
                 isLoading: _saving,
                 onPressed: _save,
@@ -232,18 +255,18 @@ class _PrivacyNote extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'No names are stored. The child gets an anonymised ID such as NA-7K3P2Q. '
-                  'Write it on the child\'s paper record to find them again.',
+                Text(context.tr('No names are stored. The child gets an anonymised ID such as NA-7K3P2Q. Write it on the child\'s paper record to find them again.'),
                   style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'بچے کا نام محفوظ نہیں کیا جاتا، صرف ایک خفیہ شناختی نمبر دیا جاتا ہے۔',
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.right,
-                  style: AppTypography.urdu(text.bodySmall).copyWith(color: AppColors.textSecondary),
-                ),
+                if (!context.isUrdu) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'بچے کا نام محفوظ نہیں کیا جاتا، صرف ایک خفیہ شناختی نمبر دیا جاتا ہے۔',
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.right,
+                    style: AppTypography.urdu(text.bodySmall).copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
               ],
             ),
           ),

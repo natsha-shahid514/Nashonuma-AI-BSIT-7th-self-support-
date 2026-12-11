@@ -7,12 +7,13 @@ import '../../app/routes.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
-import '../../utils/app_strings.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/page_dots.dart';
 import 'onboarding_content.dart';
 import 'onboarding_illustration.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Introduction slides. On the last slide the user must confirm they
 /// understand the app is for screening support before continuing.
@@ -54,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save your progress. Please try again.')),
+        SnackBar(content: Text(context.tr('Could not save your progress. Please try again.'))),
       );
     }
   }
@@ -73,14 +74,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   const BrandMark(size: 34),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(AppStrings.appName, style: text.titleMedium),
+                  Text(appNameText(context), style: text.titleMedium),
                   const Spacer(),
                   AnimatedOpacity(
                     opacity: _isLast ? 0 : 1,
                     duration: const Duration(milliseconds: 200),
                     child: TextButton(
                       onPressed: _isLast ? null : () => _goTo(onboardingSlides.length - 1),
-                      child: const Text('Skip'),
+                      child: Text(context.tr('Skip')),
                     ),
                   ),
                 ],
@@ -121,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               padding: EdgeInsets.zero,
                               minimumSize: const Size.square(54),
                             ),
-                            child: const Icon(Icons.arrow_back_rounded, semanticLabel: 'Back'),
+                            child: Icon(Icons.arrow_back_rounded, semanticLabel: context.tr('Back')),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),
@@ -129,13 +130,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: _isLast
                             ? AppButton(
-                                label: 'Get started',
+                                label: context.tr('Get started'),
                                 trailingIcon: Icons.arrow_forward_rounded,
                                 isLoading: _saving,
                                 onPressed: _acknowledged ? _finish : null,
                               )
                             : AppButton(
-                                label: 'Next',
+                                label: context.tr('Next'),
                                 trailingIcon: Icons.arrow_forward_rounded,
                                 onPressed: () => _goTo(_index + 1),
                               ),
@@ -172,23 +173,31 @@ class _SlideView extends StatelessWidget {
               children: [
                 OnboardingIllustration(slide: slide, size: illustration),
                 const SizedBox(height: AppSpacing.xl),
-                Text(slide.title, style: text.headlineMedium, textAlign: TextAlign.center),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  slide.titleUrdu,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.urdu(text.titleMedium).copyWith(color: slide.accent),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(slide.body, style: text.bodyLarge, textAlign: TextAlign.center),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  slide.bodyUrdu,
-                  textDirection: TextDirection.rtl,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.urdu(text.bodyMedium),
-                ),
+                // English mode keeps the app's "English with Urdu underneath" style;
+                // Urdu mode shows just the Urdu.
+                if (context.isUrdu) ...[
+                  Text(slide.titleUrdu, style: text.headlineMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(slide.bodyUrdu, style: text.bodyLarge, textAlign: TextAlign.center),
+                ] else ...[
+                  Text(slide.title, style: text.headlineMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    slide.titleUrdu,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.urdu(text.titleMedium).copyWith(color: slide.accent),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(slide.body, style: text.bodyLarge, textAlign: TextAlign.center),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    slide.bodyUrdu,
+                    textDirection: TextDirection.rtl,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.urdu(text.bodyMedium),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.lg),
               ],
             ),
@@ -222,9 +231,7 @@ class _Acknowledgement extends StatelessWidget {
               children: [
                 Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
                 Expanded(
-                  child: Text(
-                    'I understand this app supports screening and does not '
-                    'diagnose. Results need a health professional’s confirmation.',
+                  child: Text(context.tr('I understand this app supports screening and does not diagnose. Results need a health professional’s confirmation.'),
                     style: text.bodySmall?.copyWith(color: AppColors.textPrimary),
                   ),
                 ),

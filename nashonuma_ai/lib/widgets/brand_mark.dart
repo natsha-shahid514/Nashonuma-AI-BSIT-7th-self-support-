@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/translate.dart';
+
 import '../theme/app_colors.dart';
 
 /// The Nashonuma-AI logo: rising growth bars with a growth curve,
@@ -17,7 +19,7 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Nashonuma-AI logo',
+      label: context.tr('Nashonuma-AI logo'),
       image: true,
       child: SizedBox.square(
         dimension: size,

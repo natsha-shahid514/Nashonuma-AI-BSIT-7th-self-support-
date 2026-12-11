@@ -35,8 +35,9 @@ abstract final class AppTheme {
     outlineVariant: AppColors.borderLight,
   );
 
-  static ThemeData light() {
-    const text = AppTypography.textTheme;
+  /// [urdu] adjusts line height and letter spacing for Urdu script.
+  static ThemeData light({bool urdu = false}) {
+    final text = urdu ? AppTypography.urduTextTheme() : AppTypography.textTheme;
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
     );

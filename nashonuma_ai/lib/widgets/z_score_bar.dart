@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import 'severity_style.dart';
 import 'status_chip.dart';
+import '../l10n/translate.dart';
 
 /// A scale from -4 to +4 SD with ticks at -3, -2, 0, +2 and +3 and a marker
 /// at [z]. Values beyond the scale sit at its end.
@@ -20,7 +21,7 @@ class ZScoreBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textMuted);
     return Semantics(
-      label: 'Z-score ${formatZ(z)} on a scale from -4 to +4',
+      label: context.tr('Z-score {z} on a scale from -4 to +4', {'z': formatZ(z)}),
       excludeSemantics: true,
       child: SizedBox(
         height: 42,

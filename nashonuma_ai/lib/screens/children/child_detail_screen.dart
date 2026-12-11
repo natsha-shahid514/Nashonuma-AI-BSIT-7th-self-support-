@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -13,10 +12,13 @@ import '../../utils/age.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/child_tile.dart';
+import '../../widgets/follow_up_card.dart';
 import '../../widgets/live_query.dart';
 import '../../widgets/measurement_tile.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_views.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// A child's profile: details, measurement history, edit and delete.
 class ChildDetailScreen extends StatelessWidget {
@@ -28,15 +30,14 @@ class ChildDetailScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${child.code}?'),
-        content: const Text('This permanently removes the profile and all of its measurements from this '
-            'device. It cannot be undone.'),
+        title: Text(context.tr('Delete {code}?', {'code': child.code})),
+        content: Text(context.tr('This permanently removes the profile and all of its measurements from this device. It cannot be undone.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.tr('Cancel'))),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Delete'),
+            child: Text(context.tr('Delete')),
           ),
         ],
       ),
@@ -44,9 +45,12 @@ class ChildDetailScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    await AppScope.of(context).children.delete(child.id!);
+    final deletedMessage = context.tr('{code} deleted', {'code': child.code});
+    final scope = AppScope.of(context);
+    await scope.children.delete(child.id!);
+    await scope.reminders.clearFollowUp(child.id!);
     navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text('${child.code} deleted')));
+    messenger.showSnackBar(SnackBar(content: Text(deletedMessage)));
   }
 
   @override
@@ -59,16 +63,16 @@ class ChildDetailScreen extends StatelessWidget {
         final child = snapshot.data;
         return Scaffold(
           appBar: AppBar(
-            title: Text(child?.code ?? 'Child profile'),
+            title: Text(child?.code ?? context.tr('Child profile')),
             actions: [
               if (child != null) ...[
                 IconButton(
-                  tooltip: 'Edit',
+                  tooltip: context.tr('Edit'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => Navigator.of(context).pushNamed(AppRoutes.childForm, arguments: child),
                 ),
                 IconButton(
-                  tooltip: 'Delete',
+                  tooltip: context.tr('Delete'),
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () => _confirmDelete(context, child),
                 ),
@@ -76,12 +80,12 @@ class ChildDetailScreen extends StatelessWidget {
             ],
           ),
           body: switch (snapshot) {
-            AsyncSnapshot(hasError: true) => const ErrorView(message: 'This profile could not be loaded.'),
+            AsyncSnapshot(hasError: true) => ErrorView(message: context.tr('This profile could not be loaded.')),
             AsyncSnapshot(connectionState: ConnectionState.waiting) => const LoadingView(),
-            _ when child == null => const EmptyStateView(
+            _ when child == null => EmptyStateView(
                 icon: Icons.person_off_outlined,
-                title: 'Profile not found',
-                message: 'This child may have been deleted.',
+                title: context.tr('Profile not found'),
+                message: context.tr('This child may have been deleted.'),
               ),
             _ => _ProfileBody(child: child),
           },
@@ -100,7 +104,6 @@ class _ProfileBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final age = Age.between(child.dateOfBirth, DateTime.now());
-    final dateFormat = DateFormat('d MMM y');
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xxl),
       children: [
@@ -117,7 +120,7 @@ class _ProfileBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(child.code, style: text.headlineSmall?.copyWith(letterSpacing: 0.8)),
-                        Text('${child.sex.label} · ${child.sex.urdu}', style: text.bodyMedium),
+                        Text(sexLabel(context, child.sex), style: text.bodyMedium),
                       ],
                     ),
                   ),
@@ -126,18 +129,20 @@ class _ProfileBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               const Divider(),
               _InfoRow(
-                label: 'Age',
-                value: '${age.label}${child.dobEstimated ? ' (approx.)' : ''}',
+                label: context.tr('Age'),
+                value: '${ageLabel(context, age)}${child.dobEstimated ? ' ${context.tr('(approx.)')}' : ''}',
               ),
               _InfoRow(
-                label: 'Date of birth',
-                value: '${dateFormat.format(child.dateOfBirth)}${child.dobEstimated ? ' · estimated' : ''}',
+                label: context.tr('Date of birth'),
+                value: '${formatDate(context, child.dateOfBirth)}${child.dobEstimated ? ' · ${context.tr('estimated')}' : ''}',
               ),
-              _InfoRow(label: 'Registered', value: dateFormat.format(child.createdAt)),
-              if (child.notes != null) _InfoRow(label: 'Notes', value: child.notes!),
+              _InfoRow(label: context.tr('Registered'), value: formatDate(context, child.createdAt)),
+              if (child.notes != null) _InfoRow(label: context.tr('Notes'), value: child.notes!),
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.xl),
+        FollowUpCard(child: child),
         const SizedBox(height: AppSpacing.xl),
         _MeasurementsSection(child: child),
       ],
@@ -170,18 +175,20 @@ class _MeasurementsSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(
-              title: 'Measurements',
-              subtitle: n == 0 ? 'Height, weight and MUAC across visits' : '$n ${n == 1 ? 'visit' : 'visits'}',
+              title: context.tr('Measurements'),
+              subtitle: n == 0
+                  ? context.tr('Height, weight and MUAC across visits')
+                  : context.tr(n == 1 ? '{n} visit' : '{n} visits', {'n': n}),
             ),
             AppButton(
-              label: 'Add measurement',
+              label: context.tr('Add measurement'),
               icon: Icons.add_rounded,
               onPressed: () => _open(context),
             ),
             if (n > 0) ...[
               const SizedBox(height: AppSpacing.sm),
               AppButton(
-                label: 'Growth charts',
+                label: context.tr('Growth charts'),
                 icon: Icons.show_chart_rounded,
                 variant: AppButtonVariant.outline,
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.growthCharts, arguments: child.id),
@@ -189,9 +196,9 @@ class _MeasurementsSection extends StatelessWidget {
             ],
             const SizedBox(height: AppSpacing.lg),
             if (snapshot.hasError)
-              Text('Measurements could not be loaded.', style: text.bodyMedium?.copyWith(color: AppColors.danger))
+              Text(context.tr('Measurements could not be loaded.'), style: text.bodyMedium?.copyWith(color: AppColors.danger))
             else if (snapshot.hasData && history.isEmpty)
-              AppCard(child: Text('No measurements yet. Add the first visit above.', style: text.bodyMedium))
+              AppCard(child: Text(context.tr('No measurements yet. Add the first visit above.'), style: text.bodyMedium))
             else
               for (final m in history) ...[
                 MeasurementTile(

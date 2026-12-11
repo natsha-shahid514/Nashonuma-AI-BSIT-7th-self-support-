@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/in_memory_child_repository.dart';
 import 'support/in_memory_measurement_repository.dart';
 import 'support/test_lock.dart';
+import 'support/reminder_test_data.dart';
 import 'support/screening_test_data.dart';
 import 'support/who_test_data.dart';
 
@@ -37,7 +38,7 @@ Future<_Env> _start(WidgetTester tester, {String? pin, Duration? lockAfter, InMe
     children: repo,
     measurements: InMemoryMeasurementRepository(),
     lock: lock,
-    who: testWho, screening: testScreening,
+    who: testWho, screening: testScreening, reminders: await testReminders(),
   ));
   await tester.pump(SplashScreen.displayDuration);
   await tester.pumpAndSettle();

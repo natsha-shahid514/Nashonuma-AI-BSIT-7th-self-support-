@@ -19,6 +19,8 @@ import '../../widgets/live_query.dart';
 import '../../widgets/severity_style.dart';
 import '../../widgets/state_views.dart';
 import '../measurements/measurement_form_screen.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Growth charts for one child: height-, weight- and BMI-for-age plotted
 /// against the WHO curves.
@@ -40,14 +42,14 @@ class GrowthChartsScreen extends StatelessWidget {
       builder: (context, snapshot) {
         final data = snapshot.data;
         return Scaffold(
-          appBar: AppBar(title: const Text('Growth charts')),
+          appBar: AppBar(title: Text(context.tr('Growth charts'))),
           body: switch (snapshot) {
-            AsyncSnapshot(hasError: true) => const ErrorView(message: 'The charts could not be loaded.'),
+            AsyncSnapshot(hasError: true) => ErrorView(message: context.tr('The charts could not be loaded.')),
             AsyncSnapshot(connectionState: ConnectionState.waiting) => const LoadingView(),
-            _ when data?.child == null => const EmptyStateView(
+            _ when data?.child == null => EmptyStateView(
                 icon: Icons.person_off_outlined,
-                title: 'Profile not found',
-                message: 'This child may have been deleted.',
+                title: context.tr('Profile not found'),
+                message: context.tr('This child may have been deleted.'),
               ),
             _ => _ChartsBody(child: data!.child!, visits: data.visits),
           },
@@ -90,7 +92,13 @@ class _ChartsBodyState extends State<_ChartsBody> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(child.code, style: text.titleSmall?.copyWith(letterSpacing: 0.6)),
-                  Text('${child.sex.label} · age ${age.label}', style: text.bodySmall),
+                  Text(
+                    context.tr('{sex} · age {age}', {
+                      'sex': sexLabel(context, child.sex, bilingual: false),
+                      'age': ageLabel(context, age),
+                    }),
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),
@@ -103,7 +111,7 @@ class _ChartsBodyState extends State<_ChartsBody> {
           children: [
             for (final i in chartIndicators)
               ChoiceChip(
-                label: Text(i.label),
+                label: Text(context.tr(i.label)),
                 selected: i == _indicator,
                 onSelected: (_) => setState(() => _indicator = i),
               ),
@@ -117,17 +125,17 @@ class _ChartsBodyState extends State<_ChartsBody> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(left: AppSpacing.sm),
-                child: Text('${_indicator.label} (${GrowthChart.unit(_indicator)})', style: text.titleSmall),
+                child: Text('${context.tr(_indicator.label)} (${GrowthChart.unit(_indicator)})', style: text.titleSmall),
               ),
               const SizedBox(height: AppSpacing.md),
               if (data.unavailable != null)
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Text(data.unavailable!, style: text.bodyMedium),
+                  child: Text(context.tr(data.unavailable!), style: text.bodyMedium),
                 )
               else ...[
                 Semantics(
-                  label: _summary(data),
+                  label: _summary(context, data),
                   child: GrowthChart(data: data, dateOfBirth: child.dateOfBirth),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -144,7 +152,7 @@ class _ChartsBodyState extends State<_ChartsBody> {
           _Summary(data: data, hasVisits: widget.visits.isNotEmpty, onAdd: () => _addVisit(context)),
         ],
         const SizedBox(height: AppSpacing.md),
-        Text('Reference: $reference', textAlign: TextAlign.center, style: text.bodySmall),
+        Text(context.tr('Reference: {reference}', {'reference': context.tr(reference)}), textAlign: TextAlign.center, style: text.bodySmall),
         const SizedBox(height: AppSpacing.lg),
         const DisclaimerBanner(compact: true),
       ],
@@ -156,11 +164,12 @@ class _ChartsBodyState extends State<_ChartsBody> {
         arguments: MeasurementFormArgs(child: widget.child),
       );
 
-  String _summary(GrowthChartData d) {
+  String _summary(BuildContext context, GrowthChartData d) {
     final n = d.points.length;
-    final base = '${d.indicator.label} chart with $n ${n == 1 ? 'visit' : 'visits'}.';
+    final base = context.tr(n == 1 ? '{indicator} chart with {n} visit.' : '{indicator} chart with {n} visits.',
+        {'indicator': context.tr(d.indicator.label), 'n': n});
     if (n == 0) return base;
-    return '$base Latest z-score ${formatZ(d.points.last.z)}.';
+    return '$base ${context.tr('Latest z-score {z}.', {'z': formatZ(d.points.last.z)})}';
   }
 }
 
@@ -187,14 +196,19 @@ class _Summary extends StatelessWidget {
               children: [
                 Text(
                   hasVisits
-                      ? 'No visit can be plotted on this chart yet. It needs '
-                          '${data.indicator == GrowthIndicator.hfa ? 'a height' : data.indicator == GrowthIndicator.wfa ? 'a weight' : 'height and weight'} '
-                          'with plausible values, and no oedema.'
-                      : 'No measurements yet. Add a visit to start this child\'s growth chart.',
+                      ? context.tr(switch (data.indicator) {
+                          GrowthIndicator.hfa =>
+                            'No visit can be plotted on this chart yet. It needs a height with a plausible value.',
+                          GrowthIndicator.wfa =>
+                            'No visit can be plotted on this chart yet. It needs a weight with a plausible value, and no oedema.',
+                          _ =>
+                            'No visit can be plotted on this chart yet. It needs height and weight with plausible values, and no oedema.',
+                        })
+                      : context.tr('No measurements yet. Add a visit to start this child\'s growth chart.'),
                   style: bodyStyle,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                AppButton(label: 'Add measurement', icon: Icons.add_rounded, onPressed: onAdd),
+                AppButton(label: context.tr('Add measurement'), icon: Icons.add_rounded, onPressed: onAdd),
               ],
             ),
           )
@@ -203,17 +217,16 @@ class _Summary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Latest visit', style: text.titleSmall),
+                Text(context.tr('Latest visit'), style: text.titleSmall),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '${data.points.last.value.toStringAsFixed(data.points.last.value >= 30 ? 1 : 2)} '
-                  '${GrowthChart.unit(data.indicator)} · z-score ${formatZ(data.points.last.z)}',
+                Text(context.tr('{value} {unit} · z-score {z}', {'value': data.points.last.value.toStringAsFixed(data.points.last.value >= 30 ? 1 : 2), 'unit': GrowthChart.unit(data.indicator), 'z': formatZ(data.points.last.z)}),
                   style: bodyStyle,
                 ),
                 if (change != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Change since the previous visit: ${change > 0 ? '+' : ''}${change.toStringAsFixed(2)} SD',
+                    context.tr('Change since the previous visit: {change} SD',
+                        {'change': '${change > 0 ? '+' : ''}${change.toStringAsFixed(2)}'}),
                     style: text.bodySmall,
                   ),
                 ],
@@ -225,9 +238,7 @@ class _Summary extends StatelessWidget {
                       const Icon(Icons.trending_down_rounded, color: AppColors.warning),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
-                          'Growth has dropped by about one SD or more since the previous visit. '
-                          'Re-check the measurements and review feeding and health.',
+                        child: Text(context.tr('Growth has dropped by about one SD or more since the previous visit. Re-check the measurements and review feeding and health.'),
                           style: bodyStyle,
                         ),
                       ),
@@ -240,8 +251,12 @@ class _Summary extends StatelessWidget {
         if (data.notPlotted > 0) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '${data.notPlotted} ${data.notPlotted == 1 ? 'visit is' : 'visits are'} not plotted: the value looks '
-            'implausible or the child was outside the WHO ages.',
+            context.tr(
+              data.notPlotted == 1
+                  ? '{n} visit is not plotted: the value looks implausible or the child was outside the WHO ages.'
+                  : '{n} visits are not plotted: the value looks implausible or the child was outside the WHO ages.',
+              {'n': data.notPlotted},
+            ),
             style: text.bodySmall,
           ),
         ],

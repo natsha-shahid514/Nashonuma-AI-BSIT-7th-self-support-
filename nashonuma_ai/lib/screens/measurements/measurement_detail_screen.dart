@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -23,6 +22,8 @@ import '../../widgets/status_chip.dart';
 import '../../widgets/z_score_bar.dart';
 import 'ai_screening_card.dart';
 import 'measurement_form_screen.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Which visit to show.
 class MeasurementDetailArgs {
@@ -78,23 +79,23 @@ class MeasurementDetailScreen extends StatelessWidget {
         final m = snapshot.data;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Growth assessment'),
+            title: Text(context.tr('Growth assessment')),
             actions: [
               if (m != null)
                 IconButton(
-                  tooltip: 'Edit',
+                  tooltip: context.tr('Edit'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: () => _edit(context, m),
                 ),
             ],
           ),
           body: switch (snapshot) {
-            AsyncSnapshot(hasError: true) => const ErrorView(message: 'This assessment could not be loaded.'),
+            AsyncSnapshot(hasError: true) => ErrorView(message: context.tr('This assessment could not be loaded.')),
             AsyncSnapshot(connectionState: ConnectionState.waiting) => const LoadingView(),
-            _ when m == null => const EmptyStateView(
+            _ when m == null => EmptyStateView(
               icon: Icons.event_busy_outlined,
-              title: 'Measurement not found',
-              message: 'This visit may have been deleted.',
+              title: context.tr('Measurement not found'),
+              message: context.tr('This visit may have been deleted.'),
             ),
             _ => _bodyFor(context, m),
           },
@@ -124,7 +125,7 @@ class _AssessmentBody extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final m = measurement;
     final age = Age.between(child.dateOfBirth, m.measuredOn);
-    final date = DateFormat('d MMM y').format(m.measuredOn);
+    final date = formatDate(context, m.measuredOn);
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xxl),
       children: [
@@ -137,7 +138,7 @@ class _AssessmentBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(child.code, style: text.titleSmall?.copyWith(letterSpacing: 0.6)),
-                  Text('$date · age ${age.label}', style: text.bodySmall),
+                  Text(context.tr('{date} · age {age}', {'date': date, 'age': ageLabel(context, age)}), style: text.bodySmall),
                 ],
               ),
             ),
@@ -151,9 +152,9 @@ class _AssessmentBody extends StatelessWidget {
         ],
         if (assessment.hasResults) ...[
           const SizedBox(height: AppSpacing.xl),
-          const SectionHeader(
-            title: 'WHO indicators',
-            subtitle: 'Z-scores compare the child with the WHO reference',
+          SectionHeader(
+            title: context.tr('WHO indicators'),
+            subtitle: context.tr('Z-scores compare the child with the WHO reference'),
           ),
           for (final r in assessment.indicators) ...[
             _IndicatorCard(result: r),
@@ -167,8 +168,7 @@ class _AssessmentBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         _ValuesCard(measurement: m, assessment: assessment),
         const SizedBox(height: AppSpacing.md),
-        Text(
-          'Reference: ${assessment.zScores.reference.label}',
+        Text(context.tr('Reference: {label}', {'label': context.tr(assessment.zScores.reference.label)}),
           textAlign: TextAlign.center,
           style: text.bodySmall,
         ),
@@ -204,12 +204,15 @@ class _StatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Screening result', style: text.bodySmall?.copyWith(color: tone.foreground)),
+                Text(context.tr('Screening result'), style: text.bodySmall?.copyWith(color: tone.foreground)),
                 const SizedBox(height: AppSpacing.xxs),
-                Text(assessment.headline, style: text.titleLarge?.copyWith(color: AppColors.textPrimary)),
+                Text(context.tr(assessment.headline), style: text.titleLarge?.copyWith(color: AppColors.textPrimary)),
                 if (assessment.otherConcerns.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xs),
-                  Text('Also: ${assessment.otherConcerns.join(', ')}', style: text.bodyMedium),
+                  Text(
+                    context.tr('Also: {concerns}', {'concerns': assessment.otherConcerns.map(context.tr).join(context.tr(', '))}),
+                    style: text.bodyMedium,
+                  ),
                 ],
               ],
             ),
@@ -240,9 +243,7 @@ class _ImplausibleNotice extends StatelessWidget {
               const Icon(Icons.fact_check_outlined, color: AppColors.warning),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  'Some z-scores are biologically implausible, which usually means a measurement '
-                  'or date was entered wrongly. Please re-measure and correct this visit.',
+                child: Text(context.tr('Some z-scores are biologically implausible, which usually means a measurement or date was entered wrongly. Please re-measure and correct this visit.'),
                   style: text.bodyMedium?.copyWith(color: AppColors.textPrimary),
                 ),
               ),
@@ -250,7 +251,7 @@ class _ImplausibleNotice extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
-            label: 'Edit measurement',
+            label: context.tr('Edit measurement'),
             icon: Icons.edit_outlined,
             variant: AppButtonVariant.outline,
             onPressed: onEdit,
@@ -282,14 +283,14 @@ class _IndicatorCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(result.indicator.label, style: text.titleSmall),
-                    Text(result.indicator.detects, style: text.bodySmall),
+                    Text(context.tr(result.indicator.label), style: text.titleSmall),
+                    Text(context.tr(result.indicator.detects), style: text.bodySmall),
                   ],
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Flexible(
-                child: StatusChip(label: result.category, tone: tone),
+                child: StatusChip(label: context.tr(result.category), tone: tone),
               ),
             ],
           ),
@@ -297,7 +298,7 @@ class _IndicatorCard extends StatelessWidget {
           if (isMuac)
             Text(
               '${formatMeasure(result.valueCm!)} cm'
-              '${z == null ? '' : '   ·   MUAC-for-age z = ${formatZ(z)}'}',
+              '${z == null ? '' : '   ·   ${context.tr('MUAC-for-age z = {z}', {'z': formatZ(z)})}'}',
               style: text.titleMedium,
             )
           else if (z != null)
@@ -323,21 +324,23 @@ class _ValuesCard extends StatelessWidget {
     final rows = <(String, String)>[
       if (m.heightCm != null)
         (
-          m.heightMethod == HeightMethod.length ? 'Length (lying down)' : 'Height (standing)',
+          m.heightMethod == HeightMethod.length
+              ? context.tr('Length (lying down)')
+              : context.tr('Height (standing)'),
           '${formatMeasure(m.heightCm!)} cm'
-              '${adjusted != null && (adjusted - m.heightCm!).abs() > 1e-9 ? ' (${formatMeasure(adjusted)} cm after WHO adjustment)' : ''}',
+              '${adjusted != null && (adjusted - m.heightCm!).abs() > 1e-9 ? ' (${context.tr('{value} cm after WHO adjustment', {'value': formatMeasure(adjusted)})})' : ''}',
         ),
-      if (m.weightKg != null) ('Weight', '${formatMeasure(m.weightKg!, decimals: 2)} kg'),
-      if (m.muacCm != null) ('MUAC', '${formatMeasure(m.muacCm!)} cm'),
-      if (m.bmi != null) ('BMI', '${formatMeasure(m.bmi!)} kg/m²'),
-      ('Bilateral oedema', m.oedema ? 'Present' : 'Not present'),
-      if (m.notes != null) ('Notes', m.notes!),
+      if (m.weightKg != null) (context.tr('Weight'), '${formatMeasure(m.weightKg!, decimals: 2)} kg'),
+      if (m.muacCm != null) (context.tr('MUAC'), '${formatMeasure(m.muacCm!)} cm'),
+      if (m.bmi != null) (context.tr('BMI'), '${formatMeasure(m.bmi!)} kg/m²'),
+      (context.tr('Bilateral oedema'), m.oedema ? context.tr('Present') : context.tr('Not present')),
+      if (m.notes != null) (context.tr('Notes'), m.notes!),
     ];
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Recorded values', style: text.titleSmall),
+          Text(context.tr('Recorded values'), style: text.titleSmall),
           for (final (label, value) in rows)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.md),

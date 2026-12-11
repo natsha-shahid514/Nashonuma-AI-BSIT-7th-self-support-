@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../l10n/translate.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
@@ -110,25 +111,34 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         opacity: _textFade,
                         child: Column(
                           children: [
-                            Text(
-                              AppStrings.appName,
-                              style: text.displaySmall?.copyWith(color: AppColors.textOnDark),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              AppStrings.appNameUrdu,
-                              textDirection: TextDirection.rtl,
-                              style: AppTypography.urdu(text.titleLarge)
-                                  .copyWith(color: AppColors.secondaryLight),
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            Text(AppStrings.tagline, style: onDark, textAlign: TextAlign.center),
-                            Text(
-                              AppStrings.taglineUrdu,
-                              style: AppTypography.urdu(onDark),
-                              textDirection: TextDirection.rtl,
-                              textAlign: TextAlign.center,
-                            ),
+                            if (context.isUrdu) ...[
+                              Text(
+                                AppStrings.appNameUrdu,
+                                style: text.displaySmall?.copyWith(color: AppColors.textOnDark),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(AppStrings.taglineUrdu, style: onDark, textAlign: TextAlign.center),
+                            ] else ...[
+                              Text(
+                                AppStrings.appName,
+                                style: text.displaySmall?.copyWith(color: AppColors.textOnDark),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                AppStrings.appNameUrdu,
+                                textDirection: TextDirection.rtl,
+                                style: AppTypography.urdu(text.titleLarge)
+                                    .copyWith(color: AppColors.secondaryLight),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(AppStrings.tagline, style: onDark, textAlign: TextAlign.center),
+                              Text(
+                                AppStrings.taglineUrdu,
+                                style: AppTypography.urdu(onDark),
+                                textDirection: TextDirection.rtl,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -150,7 +160,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       Text(
-                        AppStrings.institution,
+                        context.tr(AppStrings.institution),
                         style: text.bodySmall?.copyWith(
                           color: AppColors.textOnDark.withValues(alpha: 0.7),
                         ),

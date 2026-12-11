@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/translate.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../utils/app_strings.dart';
@@ -30,11 +31,11 @@ class DisclaimerBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(AppStrings.disclaimerTitle,
+                Text(context.tr(AppStrings.disclaimerTitle),
                     style: text.titleSmall?.copyWith(color: AppColors.textPrimary)),
                 const SizedBox(height: AppSpacing.xs),
                 compact
-                    ? Text(AppStrings.disclaimer, style: text.bodySmall?.copyWith(color: AppColors.textSecondary))
+                    ? Text(context.tr(AppStrings.disclaimer), style: text.bodySmall?.copyWith(color: AppColors.textSecondary))
                     : BilingualText(
                         english: AppStrings.disclaimer,
                         urdu: AppStrings.disclaimerUrdu,

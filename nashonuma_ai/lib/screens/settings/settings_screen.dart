@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/routes.dart';
+import '../../l10n/app_language.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/secure_screen.dart';
 import '../../theme/app_colors.dart';
@@ -10,8 +11,9 @@ import '../../utils/app_strings.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/disclaimer_banner.dart';
-import '../../widgets/status_chip.dart';
 import '../lock/pin_setup_screen.dart';
+import '../../l10n/format.dart';
+import '../../l10n/translate.dart';
 
 /// Settings tab: app information, upcoming preferences and the introduction replay.
 class SettingsScreen extends StatelessWidget {
@@ -23,18 +25,41 @@ class SettingsScreen extends StatelessWidget {
     Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
   }
 
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final scope = AppScope.of(context);
+    final chosen = await showDialog<AppLanguage>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.tr('Language')),
+        children: [
+          for (final language in AppLanguage.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(context).pop(language),
+              child: Row(
+                children: [
+                  Expanded(child: Text(language.nativeName)),
+                  if (language == scope.preferences.language)
+                    const Icon(Icons.check_rounded, color: AppColors.primary),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+    await scope.preferences.setLanguage(chosen);
+    // Notification text is fixed when it is scheduled, so schedule it again in the new language.
+    await scope.reminders.refresh(chosen.locale);
+  }
+
   void _showPrivacy(BuildContext context) {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Privacy & data'),
-        content: const Text(
-          'Children are identified by anonymised IDs, not names. Records are kept only '
-          'in this app\'s private storage on this device. They are excluded from Android '
-          'cloud backup and phone-to-phone transfer, and are only shared when you export '
-          'a report yourself. Turn on App lock to require a PIN.',
+        title: Text(context.tr('Privacy & data')),
+        content: Text(context.tr('Children are identified by anonymised IDs, not names. Records are kept only in this app\'s private storage on this device. They are excluded from Android cloud backup and phone-to-phone transfer, and are only shared when you export a report yourself. Turn on App lock to require a PIN.'),
         ),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('OK')))],
       ),
     );
   }
@@ -43,19 +68,13 @@ class SettingsScreen extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Growth references'),
-        content: const SingleChildScrollView(
-          child: Text(
-            'Z-scores and categories follow the World Health Organization:\n\n'
-            '• Birth to under 5 years: WHO Child Growth Standards (2006).\n'
-            '• 5 to under 19 years: WHO Growth Reference (2007).\n'
-            '• Acute malnutrition at 6–59 months also uses MUAC: below 11.5 cm is severe, '
-            'below 12.5 cm is moderate.\n\n'
-            'Results are screening support. They are not a diagnosis.',
+        title: Text(context.tr('Growth references')),
+        content: SingleChildScrollView(
+          child: Text(context.tr('Z-scores and categories follow the World Health Organization:\n\n• Birth to under 5 years: WHO Child Growth Standards (2006).\n• 5 to under 19 years: WHO Growth Reference (2007).\n• Acute malnutrition at 6–59 months also uses MUAC: below 11.5 cm is severe, below 12.5 cm is moderate.\n\nResults are screening support. They are not a diagnosis.'),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('OK'))),
         ],
       ),
     );
@@ -65,7 +84,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(context.tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xxl),
         children: [
@@ -78,52 +97,63 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(AppStrings.appName, style: text.titleMedium),
-                      Text('Version ${AppStrings.appVersion}', style: text.bodySmall),
+                      Text(appNameText(context), style: text.titleMedium),
+                      Text(context.tr('Version {appVersion}', {'appVersion': AppStrings.appVersion}), style: text.bodySmall),
                       const SizedBox(height: AppSpacing.xxs),
-                      Text(AppStrings.institution, style: text.bodySmall),
+                      Text(context.tr(AppStrings.institution), style: text.bodySmall),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const _GroupLabel('Preferences'),
-          const _SettingsGroup(
+          _GroupLabel(context.tr('Preferences')),
+          _SettingsGroup(
             children: [
               _SettingsTile(
                 icon: Icons.translate_rounded,
-                title: 'Language',
-                subtitle: 'English with Urdu',
-                trailing: StatusChip(label: 'Phase 9'),
+                title: context.tr('Language'),
+                subtitle: AppScope.of(context).preferences.language.nativeName,
+                onTap: () => _chooseLanguage(context),
               ),
-              _SettingsTile(
-                icon: Icons.notifications_none_rounded,
-                title: 'Follow-up reminders',
-                subtitle: 'Notifications for due visits',
-                trailing: StatusChip(label: 'Phase 9'),
+              ListenableBuilder(
+                listenable: AppScope.of(context).reminders,
+                builder: (context, _) {
+                  final weekly = AppScope.of(context).reminders.weekly;
+                  return _SettingsTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: context.tr('Reminders'),
+                    subtitle: weekly.enabled
+                        ? context.tr('Weekly on {day} at {time}', {
+                            'day': weekdayName(context, weekly.weekday),
+                            'time': TimeOfDay(hour: weekly.hour, minute: weekly.minute).format(context),
+                          })
+                        : context.tr('Weekly reminder is off'),
+                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.reminders),
+                  );
+                },
               ),
             ],
           ),
-          const _GroupLabel('Security'),
+          _GroupLabel(context.tr('Security')),
           const _SecurityGroup(),
-          const _GroupLabel('About'),
+          _GroupLabel(context.tr('About')),
           _SettingsGroup(
             children: [
               _SettingsTile(
                 icon: Icons.straighten_rounded,
-                title: 'Growth references',
-                subtitle: 'WHO 2006 standards and 2007 reference',
+                title: context.tr('Growth references'),
+                subtitle: context.tr('WHO 2006 standards and 2007 reference'),
                 onTap: () => _showReferences(context),
               ),
               _SettingsTile(
                 icon: Icons.lock_outline_rounded,
-                title: 'Privacy & data',
+                title: context.tr('Privacy & data'),
                 onTap: () => _showPrivacy(context),
               ),
               _SettingsTile(
                 icon: Icons.replay_rounded,
-                title: 'View introduction again',
+                title: context.tr('View introduction again'),
                 onTap: () => _replayIntroduction(context),
               ),
             ],
@@ -168,12 +198,11 @@ class _SettingsGroup extends StatelessWidget {
 }
 
 class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({required this.icon, required this.title, this.subtitle, this.trailing, this.onTap});
+  const _SettingsTile({required this.icon, required this.title, this.subtitle, this.onTap});
 
   final IconData icon;
   final String title;
   final String? subtitle;
-  final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
@@ -184,9 +213,7 @@ class _SettingsTile extends StatelessWidget {
       leading: Icon(icon, color: AppColors.primary),
       title: Text(title, style: text.titleSmall),
       subtitle: subtitle == null ? null : Text(subtitle!, style: text.bodySmall),
-      trailing:
-          trailing ??
-          (onTap != null ? const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted) : null),
+      trailing: onTap != null ? const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted) : null,
     );
   }
 }
@@ -195,23 +222,30 @@ class _SettingsTile extends StatelessWidget {
 class _SecurityGroup extends StatelessWidget {
   const _SecurityGroup();
 
-  static String delayLabel(Duration d) => d == Duration.zero
-      ? 'Immediately'
-      : '${d.inMinutes} ${d.inMinutes == 1 ? 'minute' : 'minutes'} in the background';
+  static String delayLabel(BuildContext context, Duration d) => d == Duration.zero
+      ? context.tr('Immediately')
+      : context.tr(
+          d.inMinutes == 1 ? '{n} minute in the background' : '{n} minutes in the background',
+          {'n': d.inMinutes},
+        );
+
+  /// "Every time the app is reopened" or "After 5 minutes in the background".
+  static String lockAfterText(BuildContext context, Duration d) => d == Duration.zero
+      ? context.tr('Every time the app is reopened')
+      : context.tr('After {delay}', {'delay': delayLabel(context, d)});
 
   Future<void> _toggleLock(BuildContext context, AppLockService lock, bool on) async {
     final messenger = ScaffoldMessenger.of(context);
+    final message = on ? context.tr('App lock is on') : context.tr('App lock is off');
     final done = await PinSetupScreen.open(context, on ? PinSetupMode.create : PinSetupMode.disable);
-    if (done) {
-      messenger.showSnackBar(SnackBar(content: Text(on ? 'App lock is on' : 'App lock is off')));
-    }
+    if (done) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _chooseDelay(BuildContext context, AppLockService lock) async {
     final chosen = await showDialog<Duration>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Ask for PIN'),
+        title: Text(context.tr('Ask for PIN')),
         children: [
           for (final d in AppLockService.lockAfterChoices)
             SimpleDialogOption(
@@ -219,9 +253,7 @@ class _SecurityGroup extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      d == Duration.zero ? 'Every time the app is reopened' : 'After ${delayLabel(d)}',
-                    ),
+                    child: Text(lockAfterText(context, d)),
                   ),
                   if (d == lock.lockAfter) const Icon(Icons.check_rounded, color: AppColors.primary),
                 ],
@@ -245,31 +277,30 @@ class _SecurityGroup extends StatelessWidget {
             value: lock.isEnabled,
             onChanged: (on) => _toggleLock(context, lock, on),
             secondary: const Icon(Icons.lock_outline_rounded, color: AppColors.primary),
-            title: Text('App lock', style: text.titleSmall),
+            title: Text(context.tr('App lock'), style: text.titleSmall),
             subtitle: Text(
               lock.isEnabled
-                  ? 'A ${AppLockService.pinLength}-digit PIN is required'
-                  : 'Protect child records with a PIN',
+                  ? context.tr('A {n}-digit PIN is required', {'n': AppLockService.pinLength})
+                  : context.tr('Protect child records with a PIN'),
               style: text.bodySmall,
             ),
           ),
           if (lock.isEnabled) ...[
             _SettingsTile(
               icon: Icons.password_rounded,
-              title: 'Change PIN',
+              title: context.tr('Change PIN'),
               onTap: () async {
                 final messenger = ScaffoldMessenger.of(context);
+                final changedMessage = context.tr('PIN changed');
                 if (await PinSetupScreen.open(context, PinSetupMode.change)) {
-                  messenger.showSnackBar(const SnackBar(content: Text('PIN changed')));
+                  messenger.showSnackBar(SnackBar(content: Text(changedMessage)));
                 }
               },
             ),
             _SettingsTile(
               icon: Icons.timer_outlined,
-              title: 'Ask for PIN',
-              subtitle: lock.lockAfter == Duration.zero
-                  ? 'Every time the app is reopened'
-                  : 'After ${delayLabel(lock.lockAfter)}',
+              title: context.tr('Ask for PIN'),
+              subtitle: lockAfterText(context, lock.lockAfter),
               onTap: () => _chooseDelay(context, lock),
             ),
           ],
@@ -280,8 +311,8 @@ class _SecurityGroup extends StatelessWidget {
               await SecureScreen.apply(on);
             },
             secondary: const Icon(Icons.visibility_off_outlined, color: AppColors.primary),
-            title: Text('Hide in recent apps', style: text.titleSmall),
-            subtitle: Text('Also blocks screenshots of the app', style: text.bodySmall),
+            title: Text(context.tr('Hide in recent apps'), style: text.titleSmall),
+            subtitle: Text(context.tr('Also blocks screenshots of the app'), style: text.bodySmall),
           ),
         ],
       ),

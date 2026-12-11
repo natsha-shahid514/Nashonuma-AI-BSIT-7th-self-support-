@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/child.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../l10n/format.dart';
+import '../l10n/translate.dart';
 import '../utils/age.dart';
 import 'app_card.dart';
 
@@ -56,7 +58,9 @@ class ChildTile extends StatelessWidget {
               children: [
                 Text(child.code, style: text.titleSmall?.copyWith(letterSpacing: 0.6)),
                 const SizedBox(height: AppSpacing.xxs),
-                Text('${child.sex.label} · ${age.label}${child.dobEstimated ? ' (approx.)' : ''}',
+                Text(
+                    '${sexLabel(context, child.sex)} · ${ageLabel(context, age)}'
+                    '${child.dobEstimated ? ' ${context.tr('(approx.)')}' : ''}',
                     style: text.bodySmall),
               ],
             ),

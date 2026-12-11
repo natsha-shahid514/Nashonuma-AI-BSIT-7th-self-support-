@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/translate.dart';
 import '../../theme/app_colors.dart';
 import '../children/children_screen.dart';
 import '../dashboard/dashboard_screen.dart';
@@ -67,7 +68,7 @@ class _MainShellState extends State<MainShell> {
                 NavigationDestination(
                   icon: Icon(tab.icon),
                   selectedIcon: Icon(tab.selectedIcon),
-                  label: tab.label,
+                  label: context.tr(tab.label),
                 ),
             ],
           ),

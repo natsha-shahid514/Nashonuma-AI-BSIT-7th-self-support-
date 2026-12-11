@@ -1,11 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/who/growth_chart_data.dart';
 import '../core/who/who_calculator.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../l10n/format.dart';
+import '../l10n/translate.dart';
 import '../utils/age.dart';
 import 'severity_style.dart';
 
@@ -39,7 +40,6 @@ class GrowthChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textMuted);
-    final dateFormat = DateFormat('d MMM y');
     final bars = <LineChartBarData>[
       for (final c in data.curves)
         LineChartBarData(
@@ -94,7 +94,7 @@ class GrowthChart extends StatelessWidget {
             ),
             bottomTitles: AxisTitles(
               axisNameSize: 20,
-              axisNameWidget: Text('Age (years)', style: label),
+              axisNameWidget: Text(context.tr('Age (years)'), style: label),
               sideTitles: SideTitles(
                 showTitles: true,
                 reservedSize: 24,
@@ -128,7 +128,7 @@ class GrowthChart extends StatelessWidget {
                   if (s.bar.color != childColor)
                     null
                   else
-                    _tooltip(data.points[s.spotIndex], dateFormat),
+                    _tooltip(context, data.points[s.spotIndex]),
               ],
             ),
           ),
@@ -137,11 +137,11 @@ class GrowthChart extends StatelessWidget {
     );
   }
 
-  LineTooltipItem _tooltip(ChartPoint p, DateFormat dateFormat) {
+  LineTooltipItem _tooltip(BuildContext context, ChartPoint p) {
     final age = Age.between(dateOfBirth, p.measuredOn);
     return LineTooltipItem(
-      '${dateFormat.format(p.measuredOn)}\n'
-      'Age ${age.label}\n'
+      '${formatDate(context, p.measuredOn)}\n'
+      '${context.tr('Age {age}', {'age': ageLabel(context, age)})}\n'
       '${p.value.toStringAsFixed(p.value >= 30 ? 1 : 2)} ${unit(data.indicator)} · z ${formatZ(p.z)}',
       const TextStyle(color: AppColors.textOnDark, fontSize: 12, height: 1.35),
     );
@@ -175,10 +175,10 @@ class GrowthChartLegend extends StatelessWidget {
       spacing: AppSpacing.lg,
       runSpacing: AppSpacing.xs,
       children: [
-        item(GrowthChart.curveColor(0), 'Median'),
+        item(GrowthChart.curveColor(0), context.tr('Median')),
         item(GrowthChart.curveColor(2), '±2 SD'),
         item(GrowthChart.curveColor(3), '±3 SD', dashed: true),
-        item(GrowthChart.childColor, 'This child'),
+        item(GrowthChart.childColor, context.tr('This child')),
       ],
     );
   }
