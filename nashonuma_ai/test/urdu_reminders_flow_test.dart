@@ -129,7 +129,7 @@ void main() {
   });
 
   group('language switching', () {
-    testWidgets('Settings: choosing Urdu shows the app in Urdu without flipping the layout', (tester) async {
+    testWidgets('Settings: choosing Urdu flips the app to Urdu, right to left', (tester) async {
       final app = await _open(tester);
       await _tab(tester, 'Settings');
       expect(Directionality.of(tester.element(find.byType(NavigationBar))), TextDirection.ltr);
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(app.prefs.language, AppLanguage.urdu);
-      expect(Directionality.of(tester.element(find.byType(NavigationBar))), TextDirection.ltr);
+      expect(Directionality.of(tester.element(find.byType(NavigationBar))), TextDirection.rtl);
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('ترتیبات')), findsOneWidget);
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')), findsNothing);
 
@@ -156,7 +156,7 @@ void main() {
     testWidgets('a saved Urdu choice is used at start-up', (tester) async {
       await _open(tester, language: 'ur');
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('ہوم')), findsOneWidget);
-      expect(Directionality.of(tester.element(find.byType(NavigationBar))), TextDirection.ltr);
+      expect(Directionality.of(tester.element(find.byType(NavigationBar))), TextDirection.rtl);
     });
 
     testWidgets('switching language reschedules notifications in Urdu', (tester) async {
