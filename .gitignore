@@ -1,0 +1,21 @@
+# Python (ml/)
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Flutter / Dart build output
+build/
+.dart_tool/
+.idea/
+
+# Secrets and signing material: never commit
+.env
+*.env
+key.properties
+local.properties
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
